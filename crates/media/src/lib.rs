@@ -11,8 +11,8 @@
 //! Each keystroke gets a [`ClipRef`]: which segment it is in and how far into
 //! it, so the exact moment of the key press can be found again.
 //!
-//! All timestamps are nanoseconds of system uptime (`CLOCK_UPTIME_RAW`, i.e.
-//! `mach_absolute_time`), the same clock the keystroke events use.
+//! All timestamps are nanoseconds of system uptime (see [`clock`]), the same
+//! clock the keystroke events use.
 //!
 //! # Using it
 //!
@@ -33,6 +33,12 @@
 //! device that is waiting on a permission prompt just stays
 //! [`CaptureState::Starting`].
 //!
+//! # Platforms
+//!
+//! The microphone works wherever `cpal` does (CoreAudio on macOS, ALSA on
+//! Linux). The camera is implemented for macOS only (AVFoundation); elsewhere
+//! turning it on goes straight to [`CaptureState::Failed`].
+//!
 //! # Permissions
 //!
 //! macOS only prompts for the microphone/camera if the *responsible* process
@@ -42,7 +48,8 @@
 //! when the running executable has no such string, either in its bundle or
 //! in an embedded `__TEXT,__info_plist` section (see this crate's `build.rs`
 //! for how the examples embed one). [`permission`] reports the current state
-//! without prompting.
+//! without prompting. Linux has no such permission: a device that can be
+//! opened may be used.
 //!
 //! # Layout
 //!
@@ -57,10 +64,12 @@ pub mod clock;
 pub mod segmenter;
 
 mod audio;
+#[cfg_attr(not(target_os = "macos"), path = "permission_none.rs")]
 mod permission;
 mod playback;
 mod recorder;
 mod shared;
+#[cfg_attr(not(target_os = "macos"), path = "video_unsupported.rs")]
 mod video;
 mod wav;
 mod writer;
@@ -68,9 +77,6 @@ mod writer;
 pub use permission::{Auth as Permission, status as permission};
 pub use playback::{Playback, play_audio};
 pub use recorder::Recorder;
-
-#[cfg(not(target_os = "macos"))]
-compile_error!("hte-media only implements macOS capture (CoreAudio via cpal, AVFoundation)");
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;

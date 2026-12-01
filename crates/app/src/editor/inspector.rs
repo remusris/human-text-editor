@@ -20,6 +20,18 @@ const PANEL_PAD: Pixels = px(14.);
 const MAX_CHIPS: usize = 300;
 const MONO: &str = "Menlo";
 
+/// What the two layers the platforms implement differently are called.
+const L0_TITLE: &str = if cfg!(target_os = "macos") {
+    "Keyboard device (IOKit HID)"
+} else {
+    "Keyboard device (evdev)"
+};
+const L2_TITLE: &str = if cfg!(target_os = "macos") {
+    "Application (NSEvent)"
+} else {
+    "Application (key event from the compositor)"
+};
+
 /// One character under inspection.
 #[derive(Clone, Copy)]
 struct Inspected {
@@ -506,7 +518,7 @@ impl Editor {
                 };
                 layer(
                     "L0",
-                    "Keyboard device (IOKit HID)",
+                    L0_TITLE,
                     Some(rel(hid.uptime_ns)),
                     vec![
                         format!(
@@ -535,20 +547,26 @@ impl Editor {
                             } else {
                                 &device.transport
                             },
-                            if device.built_in {
+                            if device.virtual_device {
+                                "virtual device (software)"
+                            } else if device.built_in {
                                 "built-in"
                             } else {
                                 "external"
                             },
                         ),
                     ],
-                    theme.ok,
+                    if device.virtual_device {
+                        theme.warn
+                    } else {
+                        theme.ok
+                    },
                     theme,
                 )
             }
             None => layer(
                 "L0",
-                "Keyboard device (IOKit HID)",
+                L0_TITLE,
                 None,
                 vec![not_seen(&status.hid)],
                 theme.faint,
@@ -626,11 +644,13 @@ impl Editor {
                     app_color = theme.bad;
                 }
             }
-            None => app_lines.push("no backing CGEvent".to_string()),
+            // Only AppKit events have one to miss.
+            None if cfg!(target_os = "macos") => app_lines.push("no backing CGEvent".to_string()),
+            None => {}
         }
         let app_layer = layer(
             "L2",
-            "Application (NSEvent)",
+            L2_TITLE,
             Some(rel(app.match_ns())),
             app_lines,
             app_color,

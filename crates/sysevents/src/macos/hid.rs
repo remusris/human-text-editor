@@ -205,6 +205,8 @@ fn describe(device: &IOHIDDevice) -> HidDevice {
         transport: string(device, "Transport"),
         location_id: number(device, "LocationID") as u32,
         built_in: boolean(device, "Built-In"),
+        // A virtual HID driver looks like any other device from here.
+        virtual_device: false,
     }
 }
 

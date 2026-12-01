@@ -6,8 +6,8 @@ use crate::provenance::Trust;
 use crate::theme::Theme;
 use gpui::{
     AnyElement, AvailableSpace, ClickEvent, Div, ElementInputHandler, FontStyle, FontWeight,
-    HighlightStyle, Hsla, Stateful, StrikethroughStyle, StyledText, UnderlineStyle, canvas, div,
-    fill, prelude::*, size,
+    HighlightStyle, Hsla, KeyUpEvent, Stateful, StrikethroughStyle, StyledText, UnderlineStyle,
+    canvas, div, fill, prelude::*, size,
 };
 use std::collections::HashSet;
 
@@ -62,6 +62,10 @@ impl Render for Editor {
             .id("editor-root")
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
+            // The release half of layer 2, where the toolkit has to supply it.
+            .on_key_up(cx.listener(|this, event: &KeyUpEvent, _, _| {
+                this.capture.toolkit_key_up(&event.keystroke.key);
+            }))
             .size_full()
             .flex()
             .flex_col()
@@ -292,14 +296,16 @@ impl Editor {
         }
         if self.capture_status.access == Access::Granted {
             for (layer, state) in [
-                ("HID", &self.capture_status.hid),
+                ("Keyboard devices", &self.capture_status.hid),
                 ("Event tap", &self.capture_status.tap),
             ] {
-                if let Some(reason) = Self::layer_note(state) {
+                // A layer the platform does not have is not a problem to report.
+                if let LayerState::Inactive(reason) = state {
                     notes.push(format!("{layer}: {reason}"));
                 }
             }
         }
+        notes.extend(self.access_help());
 
         let saved = match (&self.store, self.dirty_since) {
             (None, _) => "Not saved (in memory)".to_string(),

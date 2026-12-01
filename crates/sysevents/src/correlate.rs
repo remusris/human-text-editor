@@ -1,7 +1,8 @@
 //! Linking one key press across the layers of the stack.
 //!
-//! The starting point is always an AppKit key-down that the application knows
-//! it consumed (see [`crate::Capture::current_key_event`]). From there:
+//! The starting point is always an application-level key-down that the
+//! application knows it consumed (see [`crate::Capture::current_key_event`]).
+//! From there:
 //!
 //! * **L2 -> L1** is by key, order and uniqueness: the tap sees the event for
 //!   that key a millisecond or so before the application does, and each tap
@@ -10,6 +11,12 @@
 //!   keyboard device, immediately before the Quartz event. Each HID report can
 //!   be claimed by only one key-down, so a second press of the same key can
 //!   never borrow the first one's report.
+//!
+//! Where there is no L1 (Linux), L2 is linked to L0 directly, by the same
+//! rule. The application's event then carries no timestamp of its own making
+//! (`cg` is `None`): it is stamped when the application got it, which is the
+//! report's time plus however long delivery took. The windows that compare
+//! the two allow for that.
 //!
 //! The lower layers are written by other threads and can land in the log a
 //! few milliseconds after the application has already handled the key, so a
@@ -38,6 +45,14 @@ const HID_AFTER_NS: u64 = MS / 2;
 /// With no usage match (remapped key) only a report hugging the event counts.
 const REMAP_BEFORE_NS: u64 = 15 * MS;
 const REMAP_AFTER_NS: u64 = MS / 2;
+/// The same, when the application's event is stamped at delivery rather than
+/// by the system (see the module docs): the report is further back by the
+/// time it took to reach the application.
+const REMAP_BEFORE_DELIVERED_NS: u64 = 50 * MS;
+/// An auto-repeat stamped at delivery can be handled a moment after the key
+/// was let go, when the toolkit does the repeating itself and has not yet
+/// been told of the release. A release this recent does not disown it.
+const REPEAT_AFTER_RELEASE_DELIVERED_NS: u64 = 50 * MS;
 /// A report and the application key-down it produced sit this close
 /// together (the report's own timestamp travels with the event, plus the
 /// window server's delivery stamp).
@@ -109,8 +124,9 @@ pub enum Verdict {
     /// A keyboard device reported this key press and nothing marks the event
     /// as injected.
     Hardware,
-    /// Nothing marks the event as injected, but the hardware layer was not
-    /// being observed (Input Monitoring not granted), so it cannot be confirmed.
+    /// Nothing marks the event as injected, but a physical key press cannot
+    /// be confirmed: the hardware layer was not being observed (no access to
+    /// it), or the only device that reported the key is a software one.
     Unverified,
     /// The event carries injection markers, or the hardware layer was being
     /// observed and no keyboard reported this key press.
@@ -126,6 +142,13 @@ pub struct Resolution {
     /// Nothing further is expected; stop polling.
     pub complete: bool,
 }
+
+/// Why the hardware layer was not observed, when it was not.
+const NOT_OBSERVED: &str = if cfg!(target_os = "macos") {
+    "The hardware layer was not being observed (Input Monitoring is not granted)"
+} else {
+    "The hardware layer was not being observed (the keyboards in /dev/input are not all readable)"
+};
 
 /// Which low-level layers are currently running.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -220,12 +243,21 @@ impl Correlator {
         // injected gets none: it must not use up a report that belongs to a
         // real key press.
         let t_ref = tap_down.as_ref().map_or(t_app, |t| t.uptime_ns());
+        // With neither a tap event nor a system timestamp, `t_ref` is when
+        // the application got the event, not when it happened.
+        let delivered_stamp = tap_down.is_none() && app_down.cg.is_none();
         let (hid_down, hid_link) = if injected {
             (None, None)
         } else if is_repeat {
-            self.held_report(view, keycode, t_ref)
+            match self.held_report(view, keycode, t_ref, delivered_stamp) {
+                // Called a repeat, but the key is not being held. If a
+                // keyboard has just reported a press of it that nothing else
+                // accounts for, this is that press.
+                (None, _) => self.fresh_report(view, app_seq, keycode, t_ref, delivered_stamp),
+                held => held,
+            }
         } else {
-            self.fresh_report(view, app_seq, keycode, t_ref)
+            self.fresh_report(view, app_seq, keycode, t_ref, delivered_stamp)
         };
 
         // Release edges.
@@ -281,17 +313,23 @@ impl Correlator {
                 ),
                 _ => format!("{name} reported this key press"),
             });
-            Verdict::Hardware
+            if device.virtual_device {
+                reasons.push(format!(
+                    "{name} is a virtual device created by a program (a key remapper or an \
+                     injector), so its report does not show that a key was physically pressed"
+                ));
+                Verdict::Unverified
+            } else {
+                Verdict::Hardware
+            }
         } else if !hid_observed {
-            reasons.push(
-                "The hardware layer was not being observed (Input Monitoring is not granted)"
-                    .to_string(),
-            );
+            reasons.push(NOT_OBSERVED.to_string());
             Verdict::Unverified
         } else if !waited {
             Verdict::Pending
         } else {
-            reasons.push("No keyboard attached to this Mac reported this key press".to_string());
+            reasons
+                .push("No keyboard attached to this computer reported this key press".to_string());
             Verdict::Synthetic
         };
 
@@ -383,12 +421,14 @@ impl Correlator {
     }
 
     /// The report for a fresh (non-repeat) key-down, claimed for `app_seq`.
+    /// `delivered_stamp`: `t_ref` is when the application got the event.
     fn fresh_report(
         &mut self,
         view: &LogView,
         app_seq: Seq,
         keycode: u16,
         t_ref: u64,
+        delivered_stamp: bool,
     ) -> (Option<HidKeyEvent>, Option<HidLink>) {
         let available = |e: &&HidKeyEvent| {
             e.pressed
@@ -400,7 +440,14 @@ impl Correlator {
         let within = |e: &HidKeyEvent, before: u64, after: u64| {
             e.uptime_ns + before >= t_ref && e.uptime_ns <= t_ref + after
         };
-        let nearest = |e: &&HidKeyEvent| e.uptime_ns.abs_diff(t_ref);
+        // A keyboard before a software device repeating what it typed, then
+        // whichever is closest in time.
+        let nearest = |e: &&HidKeyEvent| (e.device.virtual_device, e.uptime_ns.abs_diff(t_ref));
+        let remap_before = if delivered_stamp {
+            REMAP_BEFORE_DELIVERED_NS
+        } else {
+            REMAP_BEFORE_NS
+        };
 
         // A report that another key-down accounts for exactly (same key, same
         // instant) is that key-down's, however close in time this one is.
@@ -432,7 +479,7 @@ impl Correlator {
                 .filter(available)
                 // Modifiers are held while other keys are typed; they cannot
                 // stand in for the key itself.
-                .filter(|e| e.usage < 0xE0 && within(e, REMAP_BEFORE_NS, REMAP_AFTER_NS))
+                .filter(|e| e.usage < 0xE0 && within(e, remap_before, REMAP_AFTER_NS))
                 .filter(|e| !spoken_for(e))
                 .min_by_key(nearest)
                 .map(|e| (e.clone(), HidLink::Remapped)),
@@ -450,19 +497,26 @@ impl Correlator {
 
     /// The original press an auto-repeat key-down belongs to, if that key is
     /// still physically held at `t_ref`.
+    /// `delivered_stamp`: `t_ref` is when the application got the event.
     fn held_report(
         &self,
         view: &LogView,
         keycode: u16,
         t_ref: u64,
+        delivered_stamp: bool,
     ) -> (Option<HidKeyEvent>, Option<HidLink>) {
+        let slack = if delivered_stamp {
+            REPEAT_AFTER_RELEASE_DELIVERED_NS
+        } else {
+            0
+        };
         let still_held = |down: &HidKeyEvent| {
             !view.hid.iter().any(|e| {
                 e.seq > down.seq
                     && !e.pressed
                     && e.usage == down.usage
                     && e.device.registry_id == down.device.registry_id
-                    && e.uptime_ns <= t_ref
+                    && e.uptime_ns + slack <= t_ref
             })
         };
         let by_claim = self
@@ -532,7 +586,57 @@ mod tests {
             transport: "SPI".into(),
             location_id: 0,
             built_in: true,
+            virtual_device: false,
         })
+    }
+
+    /// A device made through `/dev/uinput`, claiming to be a USB keyboard.
+    fn uinput_device() -> Arc<HidDevice> {
+        Arc::new(HidDevice {
+            registry_id: 77,
+            vendor_id: 0x2333,
+            product_id: 0x6666,
+            product: "ydotoold virtual device".into(),
+            manufacturer: String::new(),
+            transport: "Virtual (uinput)".into(),
+            location_id: 0,
+            built_in: false,
+            virtual_device: true,
+        })
+    }
+
+    /// Only the device layer is running, as on Linux.
+    const HID_ONLY: Layers = Layers {
+        hid: true,
+        tap: false,
+    };
+
+    /// How long after a device's report the application gets the key where
+    /// the compositor is in between and nothing stamps the event on the way.
+    const DELIVERED: u64 = 4 * MS;
+
+    /// A key-down as the toolkit reports it on Linux: stamped on arrival,
+    /// with no system fields.
+    fn toolkit_down(keycode: u16, t: u64, is_repeat: bool) -> AppKeyEvent {
+        AppKeyEvent {
+            seq: 0,
+            phase: KeyPhase::Down,
+            keycode,
+            uptime_ns: t,
+            modifier_flags: 0,
+            characters: Some("x".into()),
+            characters_ignoring_modifiers: Some("x".into()),
+            is_repeat,
+            window_number: 0,
+            cg: None,
+        }
+    }
+
+    fn toolkit_up(keycode: u16, t: u64) -> AppKeyEvent {
+        AppKeyEvent {
+            phase: KeyPhase::Up,
+            ..toolkit_down(keycode, t, false)
+        }
     }
 
     fn hardware_cg(t: u64, autorepeat: bool) -> CgKeyFields {
@@ -936,6 +1040,170 @@ mod tests {
             .unwrap();
         assert!(r.complete);
         assert_eq!(r.chain.dwell_ns(), None);
+    }
+
+    #[test]
+    fn with_no_tap_layer_a_key_resolves_from_the_device_straight_to_the_app() {
+        let log = EventLog::new();
+        let t = 1_000 * MS;
+        log.record_hid(t, 7, USAGE_A, true, keyboard());
+        let seq = log.record_app(toolkit_down(KEY_A, t + DELIVERED, false));
+        let mut c = correlator(HID_ONLY);
+
+        let r = log
+            .read(|v| c.resolve(v, seq, HID_ONLY, t + 10 * MS))
+            .unwrap();
+        assert_eq!(r.verdict, Verdict::Hardware);
+        assert_eq!(r.chain.hid_link, Some(HidLink::Exact));
+        assert!(r.chain.tap_down.is_none());
+        assert_eq!(r.chain.origin_ns(), t);
+        assert!(!r.complete, "the key is still down");
+
+        log.record_hid(t + 80 * MS, 7, USAGE_A, false, keyboard());
+        log.record_app(toolkit_up(KEY_A, t + 80 * MS + DELIVERED));
+        let r = log
+            .read(|v| c.resolve(v, seq, HID_ONLY, t + 100 * MS))
+            .unwrap();
+        // No tap layer to wait for: the chain is done as soon as both
+        // layers that exist have seen the release.
+        assert!(r.complete);
+        assert_eq!(r.chain.dwell_ns(), Some(80 * MS));
+    }
+
+    #[test]
+    fn with_no_tap_layer_a_key_no_device_reported_is_synthetic() {
+        // Typed by a Wayland virtual keyboard or a remote-desktop portal:
+        // the application gets a key, the kernel never saw one.
+        let log = EventLog::new();
+        let t = 1_000 * MS;
+        let seq = log.record_app(toolkit_down(KEY_A, t, false));
+        let mut c = correlator(HID_ONLY);
+        let early = log
+            .read(|v| c.resolve(v, seq, HID_ONLY, t + 50 * MS))
+            .unwrap();
+        assert_eq!(early.verdict, Verdict::Pending);
+        let late = log
+            .read(|v| c.resolve(v, seq, HID_ONLY, t + 500 * MS))
+            .unwrap();
+        assert_eq!(late.verdict, Verdict::Synthetic);
+        assert!(late.reasons[0].contains("No keyboard"));
+    }
+
+    #[test]
+    fn a_report_from_a_software_device_does_not_vouch_for_a_key_press() {
+        let log = EventLog::new();
+        let t = 1_000 * MS;
+        log.record_hid(t, 7, USAGE_A, true, uinput_device());
+        let seq = log.record_app(toolkit_down(KEY_A, t + DELIVERED, false));
+        let mut c = correlator(HID_ONLY);
+        let r = log
+            .read(|v| c.resolve(v, seq, HID_ONLY, t + 500 * MS))
+            .unwrap();
+        // Not hardware; not called fake either: a key remapper looks the same.
+        assert_eq!(r.verdict, Verdict::Unverified);
+        assert_eq!(r.chain.hid_down.as_ref().unwrap().device.registry_id, 77);
+        assert!(r.reasons[0].contains("ydotoold virtual device reported"));
+        assert!(r.reasons[1].contains("virtual device created by a program"));
+    }
+
+    #[test]
+    fn a_keyboard_is_preferred_to_a_software_device_echoing_it() {
+        // A remapper that does not hide the keyboard it reads: both report
+        // the key, the software copy a moment later (so nearer the app's).
+        let log = EventLog::new();
+        let t = 1_000 * MS;
+        log.record_hid(t, 7, USAGE_A, true, keyboard());
+        log.record_hid(t + MS, 7, USAGE_A, true, uinput_device());
+        let seq = log.record_app(toolkit_down(KEY_A, t + DELIVERED, false));
+        let mut c = correlator(HID_ONLY);
+        let r = log
+            .read(|v| c.resolve(v, seq, HID_ONLY, t + 10 * MS))
+            .unwrap();
+        assert_eq!(r.verdict, Verdict::Hardware);
+        assert_eq!(r.chain.hid_down.unwrap().device.registry_id, 42);
+    }
+
+    #[test]
+    fn a_key_the_toolkit_names_differently_is_matched_by_delivery_time() {
+        // Another layout: the key at the 'A' position produced something the
+        // US table files under 'L'. Delivery took 30 ms on a busy machine.
+        let log = EventLog::new();
+        let t = 1_000 * MS;
+        log.record_hid(t, 7, USAGE_A, true, keyboard());
+        let seq = log.record_app(toolkit_down(KEY_L, t + 30 * MS, false));
+        let mut c = correlator(HID_ONLY);
+        let r = log
+            .read(|v| c.resolve(v, seq, HID_ONLY, t + 40 * MS))
+            .unwrap();
+        assert_eq!(
+            (r.verdict, r.chain.hid_link),
+            (Verdict::Hardware, Some(HidLink::Remapped))
+        );
+
+        // With a system timestamp on the event, 30 ms is no longer "the same
+        // instant".
+        let log = EventLog::new();
+        log.record_hid(t, 7, USAGE_A, true, keyboard());
+        let seq = log.record_app(app_event(
+            KeyPhase::Down,
+            KEY_L,
+            hardware_cg(t + 30 * MS, false),
+        ));
+        let mut c = correlator(ON);
+        let r = log.read(|v| c.resolve(v, seq, ON, t + 500 * MS)).unwrap();
+        assert_eq!(r.verdict, Verdict::Synthetic);
+    }
+
+    #[test]
+    fn a_repeat_the_toolkit_made_just_after_the_release_still_belongs_to_the_press() {
+        let log = EventLog::new();
+        let t = 1_000 * MS;
+        log.record_hid(t, 7, USAGE_A, true, keyboard());
+        let first = log.record_app(toolkit_down(KEY_A, t + DELIVERED, false));
+        // Released at +600 ms; the toolkit's repeat timer fires 5 ms later,
+        // before the release has reached it.
+        log.record_hid(t + 600 * MS, 7, USAGE_A, false, keyboard());
+        let trailing = log.record_app(toolkit_down(KEY_A, t + 605 * MS, true));
+        // And a "repeat" long after the key was let go.
+        let stray = log.record_app(toolkit_down(KEY_A, t + 900 * MS, true));
+
+        let mut c = correlator(HID_ONLY);
+        let now = t + 2_000 * MS;
+        let a = log.read(|v| c.resolve(v, first, HID_ONLY, now)).unwrap();
+        let b = log.read(|v| c.resolve(v, trailing, HID_ONLY, now)).unwrap();
+        let s = log.read(|v| c.resolve(v, stray, HID_ONLY, now)).unwrap();
+        assert_eq!(a.verdict, Verdict::Hardware);
+        assert_eq!(
+            (b.verdict, b.chain.hid_link),
+            (Verdict::Hardware, Some(HidLink::Autorepeat))
+        );
+        assert_eq!(b.chain.hid_down.unwrap().seq, a.chain.hid_down.unwrap().seq);
+        assert_eq!(s.verdict, Verdict::Synthetic);
+    }
+
+    #[test]
+    fn a_press_mistaken_for_a_repeat_is_matched_to_its_own_report() {
+        // The first release never reached the application (focus moved away),
+        // so the toolkit layer believes the next press of the key repeats it.
+        let log = EventLog::new();
+        let t = 1_000 * MS;
+        log.record_hid(t, 7, USAGE_A, true, keyboard());
+        let first = log.record_app(toolkit_down(KEY_A, t + DELIVERED, false));
+        log.record_hid(t + 90 * MS, 7, USAGE_A, false, keyboard());
+        let second_t = t + 1_500 * MS;
+        log.record_hid(second_t, 7, USAGE_A, true, keyboard());
+        let second = log.record_app(toolkit_down(KEY_A, second_t + DELIVERED, true));
+
+        let mut c = correlator(HID_ONLY);
+        let now = second_t + 20 * MS;
+        let a = log.read(|v| c.resolve(v, first, HID_ONLY, now)).unwrap();
+        let b = log.read(|v| c.resolve(v, second, HID_ONLY, now)).unwrap();
+        assert_eq!(a.chain.hid_down.as_ref().unwrap().uptime_ns, t);
+        assert_eq!(
+            (b.verdict, b.chain.hid_link),
+            (Verdict::Hardware, Some(HidLink::Exact))
+        );
+        assert_eq!(b.chain.hid_down.unwrap().uptime_ns, second_t);
     }
 
     #[test]

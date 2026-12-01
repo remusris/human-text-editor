@@ -36,12 +36,22 @@ pub struct Loaded {
 }
 
 impl Store {
-    /// Where the document lives when no path is given on the command line.
+    /// Where the document lives when no path is given on the command line:
+    /// the user's application-data directory.
     pub fn default_dir() -> PathBuf {
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("."));
-        home.join("Library/Application Support/Human Text Editor/Default.htedoc")
+        let data = if cfg!(target_os = "macos") {
+            home.join("Library/Application Support")
+        } else {
+            // XDG base directory: an absolute $XDG_DATA_HOME, else ~/.local/share.
+            std::env::var_os("XDG_DATA_HOME")
+                .map(PathBuf::from)
+                .filter(|dir| dir.is_absolute())
+                .unwrap_or_else(|| home.join(".local/share"))
+        };
+        data.join("Human Text Editor/Default.htedoc")
     }
 
     pub fn open(dir: impl Into<PathBuf>) -> io::Result<(Store, Loaded)> {

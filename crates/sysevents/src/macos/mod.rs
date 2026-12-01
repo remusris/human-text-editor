@@ -155,6 +155,24 @@ impl Platform {
         });
     }
 
+    /// Access is requested with a system prompt; there is nothing to explain.
+    pub(crate) fn access_instructions(&self) -> Option<String> {
+        None
+    }
+
+    /// AppKit is observed directly, so the toolkit has nothing to add.
+    pub(crate) fn toolkit_key(
+        &self,
+        _phase: KeyPhase,
+        _key: &str,
+        _characters: Option<&str>,
+    ) -> bool {
+        false
+    }
+
+    /// The run-loop observer in [`appkit`] already knows.
+    pub(crate) fn toolkit_dispatch_finished(&self) {}
+
     /// `NSApp.currentEvent`, if it is a key down / key up / flags changed
     /// event, converted to an [`AppKeyEvent`] with `seq == 0` (unrecorded).
     /// Main thread only (returns `None` elsewhere).

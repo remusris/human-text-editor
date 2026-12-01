@@ -1,6 +1,6 @@
 [package]
 name = "hte-sysevents"
-description = "Keystroke capture at every layer of the macOS input stack, and correlation between layers."
+description = "Keystroke capture at every layer of the macOS and Linux input stacks, and correlation between layers."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

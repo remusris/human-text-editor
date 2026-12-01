@@ -109,8 +109,10 @@ fn invalid(msg: &str) -> io::Error {
 mod tests {
     use super::*;
 
+    /// A file in a directory of its own: the tests run in parallel and each
+    /// removes its directory when it is done.
     fn temp(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("hte-media-wav-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hte-media-wav-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir.join(name)
     }
@@ -145,7 +147,6 @@ mod tests {
         assert_eq!(read_range(&path, 900, 5000).unwrap().samples.len(), 800);
         assert_eq!(read_range(&path, 600, 100).unwrap().samples.len(), 0);
         std::fs::remove_file(&path).ok();
-        // Leave nothing behind (fails harmlessly while another test still uses it).
         let _ = std::fs::remove_dir(path.parent().unwrap());
     }
 
@@ -154,9 +155,10 @@ mod tests {
         let path = temp("garbage.wav");
         std::fs::write(&path, b"definitely not a wav file at all").unwrap();
         assert!(read_range(&path, 0, 10).is_err());
-        assert!(read_range(&temp("missing.wav"), 0, 10).is_err());
+        let missing = temp("missing.wav");
+        assert!(read_range(&missing, 0, 10).is_err());
         std::fs::remove_file(&path).ok();
-        // Leave nothing behind (fails harmlessly while another test still uses it).
         let _ = std::fs::remove_dir(path.parent().unwrap());
+        let _ = std::fs::remove_dir(missing.parent().unwrap());
     }
 }

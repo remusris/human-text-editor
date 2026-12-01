@@ -307,6 +307,9 @@ pub struct Editor {
     media_root: PathBuf,
     segments: HashMap<(MediaKind, u64), Segment>,
     status_checked: Instant,
+    /// The user asked for hardware verification and the system could not
+    /// simply be asked for it: show what they have to do instead.
+    show_access_help: bool,
 
     store: Option<Store>,
     dirty_since: Option<Instant>,
@@ -378,7 +381,8 @@ impl Editor {
             }),
             cx.observe_window_activation(window, |this, window, cx| {
                 this.capture.set_listening(window.is_window_active());
-                // A permission granted in System Settings is picked up here.
+                // A permission granted in System Settings (macOS), or a
+                // keyboard that has become readable (Linux), is picked up here.
                 this.capture.ensure_started();
                 this.refresh_status();
                 cx.notify();
@@ -427,6 +431,7 @@ impl Editor {
             media_root,
             segments: segments.into_iter().map(|s| ((s.kind, s.id), s)).collect(),
             status_checked: Instant::now(),
+            show_access_help: false,
             store,
             dirty_since: None,
             warnings,
@@ -493,7 +498,28 @@ impl Editor {
     // ---- provenance plumbing ---------------------------------------------
 
     /// Layer 3 hook: the toolkit is about to dispatch a keystroke.
-    fn on_keystroke(&mut self, event: &KeystrokeEvent, window: &mut Window, _: &mut Context<Self>) {
+    fn on_keystroke(
+        &mut self,
+        event: &KeystrokeEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // Where the capture cannot watch key events reach the application
+        // itself (Linux), this keystroke is also its layer 2. It stays "the
+        // key being dispatched" while the toolkit hands it to bindings and
+        // then inserts its text, all before this event-loop callback
+        // returns; a task queued now cannot run until it has.
+        let keystroke = &event.keystroke;
+        if self
+            .capture
+            .toolkit_key_down(&keystroke.key, keystroke.key_char.as_deref())
+        {
+            cx.spawn(async move |this, cx| {
+                this.update(cx, |this, _| this.capture.toolkit_dispatch_finished())
+                    .ok();
+            })
+            .detach();
+        }
         if !self.focus.is_focused(window) {
             return;
         }
@@ -732,8 +758,10 @@ impl Editor {
         let access = self.capture.request_access();
         if access != Access::Granted {
             // Already asked once (or denied): the prompt will not show again,
-            // so take the user to the switch.
+            // so take the user to the switch. Where there is neither prompt
+            // nor switch, say what to do.
             self.capture.open_privacy_settings();
+            self.show_access_help = true;
         }
         self.refresh_status();
         cx.notify();
@@ -759,11 +787,20 @@ impl Editor {
         cx.notify();
     }
 
+    /// Why a layer is not running, if it is not.
     fn layer_note(state: &LayerState) -> Option<&str> {
         match state {
             LayerState::Active => None,
-            LayerState::Inactive(reason) => Some(reason.as_str()),
+            LayerState::Inactive(reason) | LayerState::Unsupported(reason) => Some(reason.as_str()),
         }
+    }
+
+    /// What the user has to do to get hardware verification, once they have
+    /// asked for it and for as long as it still applies.
+    fn access_help(&self) -> Option<String> {
+        self.show_access_help
+            .then(|| self.capture.access_instructions())
+            .flatten()
     }
 
     // ---- undo --------------------------------------------------------------

@@ -200,6 +200,8 @@ impl Shared {
         self.submit_audio(closed);
     }
 
+    // Only a platform with a camera implementation has frames to push.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub fn push_video(&self, generation: u64, frame: VideoFrame) {
         let closed = lock(&self.video).accept(generation, frame);
         self.submit_video(closed);

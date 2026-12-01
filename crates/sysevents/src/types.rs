@@ -1,9 +1,13 @@
 //! The event records captured at each layer of the input stack.
 //!
-//! Every timestamp is **nanoseconds of system uptime** on the
-//! `mach_absolute_time` clock (see [`crate::clock`]). All three layers report
-//! on that clock natively, which is what makes cross-layer matching exact
-//! rather than a guess.
+//! Every timestamp is **nanoseconds of system uptime** (see [`crate::clock`]).
+//! On macOS all three layers report on that clock natively, which is what
+//! makes cross-layer matching exact rather than a guess. On Linux the device
+//! layer does too; the application layer is stamped when the toolkit hands
+//! the key over.
+//!
+//! The records keep the names of the macOS stack they were first written
+//! for. What each one holds on Linux is noted on the type.
 
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -20,32 +24,51 @@ pub enum KeyPhase {
     FlagsChanged,
 }
 
-/// A physical (or virtual) HID keyboard, as IOKit describes it.
+/// A physical (or virtual) keyboard: as IOKit describes it on macOS, as
+/// evdev and sysfs describe it on Linux.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HidDevice {
-    /// IORegistry entry id. Stable for as long as the device stays attached.
+    /// macOS: IORegistry entry id. Linux: the kernel's input device number
+    /// (the `N` of `/sys/class/input/inputN`). Either way it is stable for as
+    /// long as the device stays attached and not reused afterwards.
     pub registry_id: u64,
     pub vendor_id: u32,
     pub product_id: u32,
     pub product: String,
     pub manufacturer: String,
-    /// e.g. "SPI" / "FIFO" (built-in), "USB", "Bluetooth", "Bluetooth Low Energy", "Virtual".
+    /// macOS: e.g. "SPI" / "FIFO" (built-in), "USB", "Bluetooth",
+    /// "Bluetooth Low Energy", "Virtual". Linux: the bus the device says it
+    /// is on ("USB", "Bluetooth", "PS/2", "I2C", ...).
     pub transport: String,
     pub location_id: u32,
-    /// `kIOHIDBuiltInKey`: true for the laptop's own keyboard.
+    /// macOS: `kIOHIDBuiltInKey`. Linux: the device sits on a bus only a
+    /// machine's own keyboard uses (PS/2, I2C, SPI). True for the laptop's
+    /// own keyboard.
     pub built_in: bool,
+    /// The device is known to be software: on Linux, one created through
+    /// `/dev/uinput` (a key remapper, an injector such as `ydotool`). Such a
+    /// device may claim any bus and any vendor, which is why this is decided
+    /// from where the kernel keeps it, not from what it says about itself.
+    /// A report from it does not vouch for a physical key press. Never set
+    /// on macOS, where a virtual HID driver cannot be told apart.
+    #[serde(default)]
+    pub virtual_device: bool,
 }
 
-/// Layer 0: one key transition reported by a keyboard device to IOKit HID.
-/// Synthetic events posted with `CGEventPost` never appear here.
+/// Layer 0: one key transition reported by a keyboard device: to IOKit HID
+/// on macOS, to the kernel input layer (evdev) on Linux. Events posted to
+/// the window server or compositor (`CGEventPost`, XTEST, a Wayland virtual
+/// keyboard, a remote-desktop portal) never appear here.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HidKeyEvent {
     pub seq: Seq,
-    /// `IOHIDValueGetTimeStamp`, converted to nanoseconds.
+    /// macOS: `IOHIDValueGetTimeStamp`. Linux: the kernel's timestamp on the
+    /// `input_event`. Nanoseconds of uptime.
     pub uptime_ns: u64,
     /// Always 0x07 (Keyboard/Keypad) for the events we keep.
     pub usage_page: u32,
-    /// HID usage id, 0x04 ('a') ..= 0xE7 (right GUI).
+    /// HID usage id, 0x04 ('a') ..= 0xE7 (right GUI). On Linux it is
+    /// translated back from the evdev key code (see [`crate::keymap`]).
     pub usage: u32,
     pub pressed: bool,
     pub device: Arc<HidDevice>,
@@ -75,7 +98,7 @@ pub struct CgKeyFields {
 
 /// Layer 1: a keyboard event observed by a listen-only `CGEventTap` at the
 /// HID tap point, i.e. as the window server receives it and before it is
-/// routed to any application.
+/// routed to any application. macOS only: Linux has no such layer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TapKeyEvent {
     pub seq: Seq,
@@ -91,15 +114,21 @@ impl TapKeyEvent {
     }
 }
 
-/// Layer 2: the `NSEvent` AppKit delivered to this application.
+/// Layer 2: the key event delivered to this application. On macOS the
+/// `NSEvent` from AppKit; on Linux what the UI toolkit reported through
+/// [`crate::Capture::toolkit_key_down`] / [`crate::Capture::toolkit_key_up`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppKeyEvent {
     pub seq: Seq,
     pub phase: KeyPhase,
+    /// macOS virtual keycode (`kVK_*`), which is this crate's name for a key
+    /// at this layer on every platform. On Linux it is looked up from the
+    /// toolkit's key name, or [`crate::keymap::KEYCODE_UNKNOWN`].
     pub keycode: u16,
-    /// `NSEvent.timestamp`, converted to nanoseconds of uptime.
+    /// macOS: `NSEvent.timestamp`, converted to nanoseconds of uptime.
+    /// Linux: when the toolkit reported the event.
     pub uptime_ns: u64,
-    /// `NSEvent.modifierFlags`.
+    /// `NSEvent.modifierFlags` (0 on Linux).
     pub modifier_flags: u64,
     /// `NSEvent.characters` (None for `FlagsChanged`).
     pub characters: Option<String>,
@@ -107,8 +136,9 @@ pub struct AppKeyEvent {
     pub is_repeat: bool,
     pub window_number: i64,
     /// Fields of the `CGEvent` backing this `NSEvent`, when it has one.
-    /// Available without any permission, so it is the one provenance signal
-    /// we always have.
+    /// Available without any permission, so on macOS it is the one
+    /// provenance signal we always have. `None` on Linux, where the
+    /// compositor passes nothing of the kind on to applications.
     pub cg: Option<CgKeyFields>,
 }
 
@@ -121,13 +151,16 @@ impl AppKeyEvent {
     }
 }
 
-/// Whether the user has granted Input Monitoring (TCC `ListenEvent`), which
-/// both the HID and the event-tap layer require.
+/// Whether this process may observe the keyboard below the application.
+///
+/// macOS: Input Monitoring (TCC `ListenEvent`), which both the HID and the
+/// event-tap layer require. Linux: read access to the keyboards' device
+/// nodes in `/dev/input`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Access {
     Granted,
     Denied,
-    /// Never asked.
+    /// Never asked. macOS only: Linux has no prompt to have asked with.
     Unknown,
 }
 
@@ -136,6 +169,9 @@ pub enum LayerState {
     Active,
     /// Not running, with a human-readable reason.
     Inactive(String),
+    /// This platform has no such layer, with a human-readable reason.
+    /// Nothing the user does will start it.
+    Unsupported(String),
 }
 
 impl LayerState {

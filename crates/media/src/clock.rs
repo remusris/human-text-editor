@@ -1,15 +1,31 @@
-//! The clock media is stamped on: nanoseconds of system uptime
-//! (`CLOCK_UPTIME_RAW` == `mach_absolute_time`), the same one keystroke
-//! events are measured on.
+//! The clock media is stamped on: nanoseconds of system uptime, the same one
+//! keystroke events are measured on (`CLOCK_UPTIME_RAW`, i.e.
+//! `mach_absolute_time`, on macOS; `CLOCK_MONOTONIC` on Linux).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Nanoseconds of uptime, now.
+#[cfg(target_os = "macos")]
 pub fn uptime_ns() -> u64 {
     // SAFETY: plain libc call with no pointer arguments.
     unsafe { clock_gettime_nsec_np(libc::CLOCK_UPTIME_RAW) }
 }
 
+/// Nanoseconds of uptime, now.
+#[cfg(not(target_os = "macos"))]
+pub fn uptime_ns() -> u64 {
+    let mut ts = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `ts` is a valid out-pointer for the duration of the call.
+    if unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut ts) } != 0 {
+        return 0;
+    }
+    (ts.tv_sec as u64) * 1_000_000_000 + ts.tv_nsec as u64
+}
+
+#[cfg(target_os = "macos")]
 unsafe extern "C" {
     /// In libSystem since macOS 10.12; the `libc` crate does not bind it.
     fn clock_gettime_nsec_np(clock_id: libc::clockid_t) -> u64;

@@ -5,13 +5,18 @@
 //! ```
 //!
 //! Runs for SECONDS (default 5) and exits. It never asks for permission: if
-//! Input Monitoring is not already granted, the HID and tap layers simply
+//! Input Monitoring is not already granted (macOS), or the keyboards in
+//! `/dev/input` are not readable (Linux), the layers that need it simply
 //! report why they are inactive.
 //!
-//! `--selftest` additionally creates an `NSApplication`, delivers one key
-//! event addressed to this process only (nothing is typed into any other
-//! app), and checks that the AppKit monitor logs it and that
-//! `Capture::current_key_event` resolves to that same log entry.
+//! `--selftest` additionally checks the application layer.
+//!
+//! * macOS: creates an `NSApplication`, delivers one key event addressed to
+//!   this process only (nothing is typed into any other app), and checks
+//!   that the AppKit monitor logs it and that `Capture::current_key_event`
+//!   resolves to that same log entry.
+//! * Linux: reports one key event the way a UI toolkit would and checks the
+//!   same thing, and that it stops being current when the dispatch is over.
 
 use hte_sysevents::{Capture, KeyPhase, Seq, clock, keymap};
 use std::time::{Duration, Instant};
@@ -38,6 +43,9 @@ fn main() {
     println!("  L0 hid: {:?}", status.hid);
     println!("  L1 tap: {:?}", status.tap);
     println!("  L2 app: {:?}", status.app);
+    if let Some(instructions) = capture.access_instructions() {
+        println!("  {instructions}");
+    }
 
     let mut ok = true;
     if selftest {
@@ -74,7 +82,7 @@ fn print_new(capture: &Capture, last_seen: Seq) -> Seq {
             lines.push((
                 e.seq,
                 format!(
-                    "L0 hid  t={:>16} ns (age {:>7.2} ms) usage {:#04x} {:<12} {}  [{} {:04x}:{:04x} {} built_in={} id={:#x}]",
+                    "L0 hid  t={:>16} ns (age {:>7.2} ms) usage {:#04x} {:<12} {}  [{} {:04x}:{:04x} {} built_in={} virtual={} id={:#x}]",
                     e.uptime_ns,
                     age_ms(e.uptime_ns),
                     e.usage,
@@ -85,6 +93,7 @@ fn print_new(capture: &Capture, last_seen: Seq) -> Seq {
                     e.device.product_id,
                     e.device.transport,
                     e.device.built_in,
+                    e.device.virtual_device,
                     e.device.registry_id,
                 ),
             ));
@@ -142,6 +151,55 @@ fn phase(phase: KeyPhase) -> &'static str {
     }
 }
 
+#[cfg(target_os = "linux")]
+mod selftest {
+    use hte_sysevents::{Capture, KeyPhase, keymap};
+
+    pub fn run(capture: &Capture) -> bool {
+        let before = capture.log().totals().app;
+        if capture.current_key_event().is_some() {
+            println!("selftest: FAIL a key event is current before any was reported");
+            return false;
+        }
+
+        // What a toolkit says when it is about to dispatch the F5 key.
+        let wants_end = capture.toolkit_key_down("f5", None);
+        let current = capture.current_key_event();
+        let again = capture.current_key_event();
+        let recorded_once = capture.log().totals().app == before + 1;
+        capture.toolkit_dispatch_finished();
+        let after_dispatch = capture.current_key_event();
+        capture.toolkit_key_up("f5");
+
+        match (&current, &again) {
+            (Some(a), Some(b))
+                if wants_end
+                    && recorded_once
+                    && a.seq != 0
+                    && a.seq == b.seq
+                    && a.phase == KeyPhase::Down
+                    && keymap::keycode_name(a.keycode) == Some("F5")
+                    && after_dispatch.is_none() =>
+            {
+                println!(
+                    "selftest: OK   reported key logged as seq {} once; current_key_event \
+                     resolved to it, and to nothing once the dispatch was over",
+                    a.seq
+                );
+                true
+            }
+            _ => {
+                println!(
+                    "selftest: FAIL wants_end={wants_end} recorded_once={recorded_once} \
+                     current={current:?} after_dispatch={after_dispatch:?}"
+                );
+                false
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
 mod selftest {
     use hte_sysevents::{Capture, KeyPhase, clock};
     use objc2::MainThreadMarker;

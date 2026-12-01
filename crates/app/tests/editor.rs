@@ -103,6 +103,7 @@ fn keyboard() -> Arc<HidDevice> {
         transport: "USB".into(),
         location_id: 1,
         built_in: false,
+        virtual_device: false,
     })
 }
 
@@ -863,4 +864,91 @@ fn document_and_ledger_survive_a_restart(cx: &mut TestAppContext) {
     });
     drop(view);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+// ---- the Linux application layer -------------------------------------------
+
+/// On Linux nothing below the toolkit can show the capture a key event
+/// reaching the application, so the editor reports each keystroke itself.
+/// This runs the real capture (reading whatever keyboards this machine lets
+/// it read) and types through the toolkit's own dispatch: the key must be
+/// the one text is attributed to for exactly as long as it is dispatched.
+#[cfg(target_os = "linux")]
+#[gpui::test]
+fn on_linux_the_dispatched_keystroke_is_the_key_press_behind_the_text(cx: &mut TestAppContext) {
+    let session = Session {
+        capture: hte_sysevents::Capture::start(),
+        ..Session::in_memory()
+    };
+    let (view, cx) = open_with(cx, session);
+    let app_events = |view: &Entity<Editor>, cx: &mut VisualTestContext| {
+        view.read_with(cx, |editor, _| editor.capture().log().totals().app)
+    };
+
+    // A typed character: the toolkit dispatches the keystroke, then inserts
+    // its text. Both belong to one record, anchored on that key-down.
+    cx.simulate_keystrokes("h");
+    assert_eq!(blocks(&view, cx), ["h"]);
+    view.read_with(cx, |editor, _| {
+        let record = editor.record_at(p(0, 0)).unwrap();
+        assert_eq!(record.kind, InputKind::Key);
+        assert_eq!(
+            (record.action.as_str(), record.text.as_str()),
+            ("insert", "h")
+        );
+        assert_eq!(record.gpui.as_ref().unwrap().keystroke, "h");
+        let key = &record.chain.as_ref().expect("a key press").app_down;
+        assert_eq!(key.phase, KeyPhase::Down);
+        assert_eq!(keymap::keycode_name(key.keycode), Some("H"));
+        assert_eq!(key.characters.as_deref(), Some("h"));
+        assert_eq!(key.cg, None, "nothing like a CGEvent exists here");
+        assert!(!key.is_repeat);
+        // No event tap on this platform, ever.
+        assert!(record.chain.as_ref().unwrap().tap_down.is_none());
+    });
+    assert_eq!(app_events(&view, cx), 1);
+
+    // The release is reported too, which is what lets the chain be closed
+    // without waiting out the timeout.
+    cx.simulate_event(gpui::KeyUpEvent {
+        keystroke: gpui::Keystroke::parse("h").unwrap(),
+    });
+    view.read_with(cx, |editor, _| {
+        let released = editor.capture().log().read(|log| log.app.back().cloned());
+        let released = released.unwrap();
+        assert_eq!(released.phase, KeyPhase::Up);
+        assert_eq!(keymap::keycode_name(released.keycode), Some("H"));
+    });
+    assert_eq!(app_events(&view, cx), 2);
+
+    // Once that dispatch is over the key is no longer "being dispatched":
+    // text that arrives on its own (an input method, dictation) has no key
+    // press behind it, although the last key event is only moments old.
+    view.read_with(cx, |editor, _| {
+        assert_eq!(editor.capture().current_key_event(), None);
+    });
+    view.update_in(cx, |editor, window, cx| {
+        editor.replace_text_in_range(None, "i", window, cx);
+    });
+    assert_eq!(blocks(&view, cx), ["hi"]);
+    view.read_with(cx, |editor, _| {
+        let record = editor.record_at(p(0, 1)).unwrap();
+        assert_eq!(record.kind, InputKind::NoKeyEvent);
+        assert!(record.chain.is_none());
+    });
+    assert_eq!(app_events(&view, cx), 2);
+
+    // A key bound to a command is a key press too, and each key its own.
+    cx.simulate_keystrokes("! backspace");
+    assert_eq!(blocks(&view, cx), ["hi"]);
+    assert_eq!(app_events(&view, cx), 4);
+    view.read_with(cx, |editor, _| {
+        let newest = editor.capture().log().read(|log| log.app.back().cloned());
+        let newest = newest.unwrap();
+        assert_eq!(keymap::keycode_name(newest.keycode), Some("Backspace"));
+        // "!" is the shifted "1" key.
+        let bang = editor.capture().log().read(|log| log.app[2].clone());
+        assert_eq!(keymap::keycode_name(bang.keycode), Some("1"));
+        assert_eq!(bang.characters.as_deref(), Some("!"));
+    });
 }
