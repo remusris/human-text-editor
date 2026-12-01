@@ -394,6 +394,48 @@ fn opened_exports_are_kept_in_the_sidebar_read_only(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn long_paragraphs_wrap_in_documents_and_in_opened_exports(cx: &mut TestAppContext) {
+    let dir = library_dir("wrap");
+    let outside = dir.with_extension("outside");
+    fs::create_dir_all(&outside).unwrap();
+    let paragraph = "The quick brown fox jumps over the lazy dog. "
+        .repeat(12)
+        .trim_end()
+        .to_string();
+    let source = outside.join("Essay.hte.json");
+    write_export(&source, &outside.join("key"), &paragraph);
+
+    fn assert_wrapped(ws: &Entity<Workspace>, cx: &mut VisualTestContext, len: usize) {
+        cx.run_until_parked();
+        let page = cx.debug_bounds("page").unwrap();
+        let row = cx.debug_bounds("block-0").unwrap();
+        assert!(row.left() >= page.left() && row.right() <= page.right());
+        let editor = ws.read_with(cx, |ws, _| ws.editor().unwrap().clone());
+        let (start, line_height) = editor
+            .read_with(cx, |editor, _| editor.caret_point(Pos::new(0, 0)))
+            .unwrap();
+        let (end, _) = editor
+            .read_with(cx, |editor, _| editor.caret_point(Pos::new(0, len)))
+            .unwrap();
+        assert!(end.x <= row.right());
+        assert!(end.y >= start.y + line_height * 2.);
+        assert!(row.size.height >= end.y + line_height - start.y);
+    }
+
+    let (ws, cx) = open(cx, &dir);
+    cx.simulate_input(&paragraph);
+    assert_wrapped(&ws, cx, paragraph.chars().count());
+
+    ws.update_in(cx, |ws, window, cx| ws.import(source.clone(), window, cx));
+    cx.run_until_parked();
+    assert_eq!(current(&ws, cx), "Essay");
+    assert_wrapped(&ws, cx, paragraph.chars().count());
+
+    fs::remove_dir_all(&dir).unwrap();
+    fs::remove_dir_all(&outside).unwrap();
+}
+
+#[gpui::test]
 fn a_modified_export_is_not_imported(cx: &mut TestAppContext) {
     let dir = library_dir("import-bad");
     let outside = dir.with_extension("outside");

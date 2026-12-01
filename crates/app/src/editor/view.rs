@@ -420,24 +420,20 @@ impl Editor {
 
     // ---- page --------------------------------------------------------------
 
-    fn render_page(
-        &mut self,
-        theme: &Theme,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Stateful<Div> {
+    fn render_page(&mut self, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let focused = self.focus.is_focused(window);
         let blocks: Vec<AnyElement> = (0..self.doc.blocks.len())
             .map(|ix| self.render_block(ix, theme, focused, cx).into_any_element())
             .collect();
         let overlay = self.render_overlay(theme, cx);
 
-        div()
+        let page = div()
             .id("page")
             .debug_selector(|| "page".into())
-            .flex_1()
-            .min_w_0()
-            .h_full()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .cursor_text()
@@ -461,7 +457,17 @@ impl Editor {
                     .flex_col()
                     .children(blocks)
                     .child(overlay),
-            )
+            );
+
+        // The page is taken out of flow so that it is only ever laid out at
+        // its real width. A flex item is first measured with no width to find
+        // its minimum size, and that pass lays the column out with every
+        // paragraph on one line. The column's `max_w` then clamps the result
+        // to 780px, which is also its real width in a wide window, so the
+        // layout cache treats the one-line layout as the answer for the real
+        // pass and no paragraph wraps. Out-of-flow children are skipped by
+        // the measuring pass.
+        div().relative().flex_1().min_w_0().h_full().child(page)
     }
 
     fn highlights(
@@ -561,7 +567,7 @@ impl Editor {
         let text_layout = styled.layout().clone();
         let layouts = self.layouts.clone();
         let caret = (focused && self.caret_on && self.sel.is_empty() && self.sel.head.block == ix)
-            .then(|| block.byte_of(self.sel.head.offset));
+            .then(|| CaretAt::new(block, self.sel.head.offset));
         let caret_color = theme.caret;
 
         // Sits over the text: records where it was laid out, paints the caret.
@@ -577,8 +583,8 @@ impl Editor {
                 text_layout
             },
             move |_, text_layout, window, _| {
-                if let Some(byte) = caret
-                    && let Some(top) = text_layout.position_for_index(byte)
+                if let Some(caret) = caret
+                    && let Some(top) = caret.top(&text_layout)
                 {
                     let height = text_layout.line_height();
                     window.paint_quad(fill(
@@ -700,14 +706,14 @@ impl Editor {
         let toolbar = (!self.sel.is_empty() && !self.selecting && self.marked.is_none())
             .then(|| self.render_toolbar(theme, cx).into_any_element());
 
-        let byte_at = |pos: Pos| {
+        let caret_at = |pos: Pos| {
             let block = &self.doc.blocks[pos.block];
-            (block.id, block.byte_of(pos.offset))
+            (block.id, CaretAt::new(block, pos.offset))
         };
         let (from, to) = self.sel.range();
-        let (from_id, from_byte) = byte_at(from);
-        let (to_id, to_byte) = byte_at(to);
-        let (head_id, head_byte) = byte_at(self.sel.head);
+        let from = caret_at(from);
+        let to = caret_at(to);
+        let head = caret_at(self.sel.head);
         let live: HashSet<BlockId> = self.doc.blocks.iter().map(|b| b.id).collect();
         let reveal = std::mem::take(&mut self.reveal_caret);
 
@@ -721,15 +727,12 @@ impl Editor {
                 let mut layouts = layouts.borrow_mut();
                 layouts.retain(|id, _| live.contains(id));
                 let viewport = scroll.bounds();
-                let locate = |id: BlockId, byte: usize| {
+                let locate = |(id, caret): (BlockId, CaretAt)| {
                     let layout = layouts.get(&id)?;
-                    Some((
-                        layout.text.position_for_index(byte)?,
-                        layout.text.line_height(),
-                    ))
+                    Some((caret.top(&layout.text)?, layout.text.line_height()))
                 };
 
-                if reveal && let Some((caret, line_height)) = locate(head_id, head_byte) {
+                if reveal && let Some((caret, line_height)) = locate(head) {
                     let margin = px(28.);
                     let mut offset = scroll.offset();
                     let before = offset.y;
@@ -747,7 +750,7 @@ impl Editor {
                 }
 
                 if let Some(mut toolbar) = toolbar
-                    && let Some((start, line_height)) = locate(from_id, from_byte)
+                    && let Some((start, line_height)) = locate(from)
                 {
                     // Lay the toolbar out now so it can be placed against
                     // this frame's text, then draw it above everything else.
@@ -756,7 +759,7 @@ impl Editor {
                     let mut origin = point(start.x, start.y - bar.height - gap);
                     if origin.y < viewport.top() + gap {
                         // No room above the selection: go below its last line.
-                        let end_y = locate(to_id, to_byte).map_or(start.y, |(end, _)| end.y);
+                        let end_y = locate(to).map_or(start.y, |(end, _)| end.y);
                         origin.y = end_y + line_height + gap;
                     }
                     origin.x = origin

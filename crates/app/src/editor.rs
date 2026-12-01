@@ -12,7 +12,7 @@ mod input;
 mod inspector;
 mod view;
 
-use crate::doc::{BlockId, Doc, Pos, RecordId, Style};
+use crate::doc::{Block, BlockId, Doc, Pos, RecordId, Style};
 use crate::export::{self, ExtractedMedia, Verified};
 use crate::provenance::{GpuiKey, InputKind, Ledger, Trust};
 use crate::store::{Loaded, Store};
@@ -188,6 +188,41 @@ struct BlockLayout {
 }
 
 type Layouts = Rc<RefCell<HashMap<BlockId, BlockLayout>>>;
+
+/// A caret position in one block, in the terms its laid-out text needs.
+#[derive(Clone, Copy)]
+struct CaretAt {
+    byte: usize,
+    /// The character after the caret is a line break typed with Shift-Enter.
+    before_break: bool,
+}
+
+impl CaretAt {
+    fn new(block: &Block, offset: usize) -> Self {
+        Self {
+            byte: block.byte_of(offset),
+            before_break: block.cells.get(offset).is_some_and(|cell| cell.ch == '\n'),
+        }
+    }
+
+    /// Window position of the top of the caret.
+    ///
+    /// Where a paragraph wraps, one offset is both the end of the upper row
+    /// and the start of the lower one. The layout reports the upper; the
+    /// caret belongs on the lower, where the next typed character will go.
+    /// Otherwise the first column of a wrapped row could not be reached, and
+    /// Up and Down would stall there.
+    fn top(self, text: &TextLayout) -> Option<Point<Pixels>> {
+        let at = text.position_for_index(self.byte)?;
+        if !self.before_break
+            && let Some(next) = text.position_for_index(self.byte + 1)
+            && next.y > at.y
+        {
+            return Some(point(text.bounds().left(), next.y));
+        }
+        Some(at)
+    }
+}
 
 #[derive(Clone)]
 struct Snapshot {
@@ -1429,7 +1464,7 @@ impl Editor {
         let block = self.doc.blocks.get(pos.block)?;
         let layouts = self.layouts.borrow();
         let layout = layouts.get(&block.id)?;
-        let point = layout.text.position_for_index(block.byte_of(pos.offset))?;
+        let point = CaretAt::new(block, pos.offset).top(&layout.text)?;
         Some((point, layout.text.line_height()))
     }
 
@@ -1442,22 +1477,33 @@ impl Editor {
         at: Point<Pixels>,
     ) -> (usize, Option<usize>) {
         let block = &self.doc.blocks[block_ix];
+        let top = |offset: usize| CaretAt::new(block, offset).top(&layout.text);
         match layout.text.index_for_position(at) {
             Ok(byte) => {
                 let hit = block.snap(block.offset_of_byte(byte));
                 let next = block.next_boundary(hit);
-                let left = layout.text.position_for_index(block.byte_of(hit));
-                let right = layout.text.position_for_index(block.byte_of(next));
-                let caret = match (left, right) {
+                let caret = match (top(hit), top(next)) {
                     // Past the middle of the glyph: the caret goes after it.
-                    // (When the glyph ends a wrapped row, `right` is on the
-                    // next row and this comparison keeps the caret before it.)
+                    // (When the glyph ends a wrapped row, the position after
+                    // it is on the next row, and the caret stays before it.)
                     (Some(l), Some(r)) if r.y == l.y && at.x > (l.x + r.x) / 2. => next,
                     _ => hit,
                 };
                 (caret, (hit < block.len()).then_some(hit))
             }
-            Err(byte) => (block.snap(block.offset_of_byte(byte)), None),
+            Err(byte) => {
+                // Beside the text. Past the end of a wrapped row the layout
+                // answers with the start of the next row; stay on this one,
+                // before the character the row ends with.
+                let offset = block.snap(block.offset_of_byte(byte));
+                let row_below = at.y + layout.text.line_height();
+                match top(offset) {
+                    Some(caret) if caret.y > at.y && caret.y <= row_below => {
+                        (block.prev_boundary(offset), None)
+                    }
+                    _ => (offset, None),
+                }
+            }
         }
     }
 

@@ -1096,3 +1096,147 @@ fn a_block_cannot_be_dragged_in_a_read_only_view(cx: &mut TestAppContext) {
     assert_eq!(blocks(&view, cx), ["first", "second"]);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[gpui::test]
+fn a_long_paragraph_wraps_inside_the_page(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    let paragraph = "The quick brown fox jumps over the lazy dog. "
+        .repeat(12)
+        .trim_end()
+        .to_string();
+    let len = paragraph.chars().count();
+    cx.simulate_input(&paragraph);
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("next");
+    cx.run_until_parked();
+
+    let at = |view: &Entity<Editor>, cx: &mut VisualTestContext, pos: Pos| {
+        view.read_with(cx, |editor, _| editor.caret_point(pos))
+            .unwrap()
+    };
+    let page = cx.debug_bounds("page").unwrap();
+    let row = cx.debug_bounds("block-0").unwrap();
+    let (start, line_height) = at(&view, cx, p(0, 0));
+    let (end, _) = at(&view, cx, p(0, len));
+
+    // The text stays inside the page, on several rows.
+    assert!(row.left() >= page.left() && row.right() <= page.right());
+    assert!(end.x <= row.right(), "text runs past its row: {end:?}");
+    let rows = ((end.y - start.y) / line_height).round() as usize + 1;
+    assert!(rows >= 3, "expected several rows, found {rows}");
+    // The block is as tall as its rows, and the next block starts below it.
+    assert!(row.size.height >= line_height * rows as f32);
+    let (next, _) = at(&view, cx, p(1, 0));
+    assert!(next.y >= end.y + line_height);
+    assert!(cx.debug_bounds("block-1").unwrap().top() >= row.bottom());
+
+    // Up and Down move between the rows of the one paragraph.
+    view.update(cx, |editor, cx| editor.set_selection(p(0, 0), p(0, 0), cx));
+    cx.simulate_keystrokes("down");
+    let down = caret(&view, cx);
+    assert!(down.block == 0 && down.offset > 0 && down.offset < len);
+    assert_eq!(at(&view, cx, down).0.y, start.y + line_height);
+    cx.simulate_keystrokes("up");
+    assert_eq!(caret(&view, cx), p(0, 0));
+
+    // A narrower page wraps into more rows.
+    view.update(cx, |editor, cx| editor.toggle_inspector(cx));
+    cx.run_until_parked();
+    let narrow = cx.debug_bounds("block-0").unwrap();
+    let (end, _) = at(&view, cx, p(0, len));
+    assert!(narrow.right() <= cx.debug_bounds("page").unwrap().right());
+    assert!(end.x <= narrow.right());
+}
+
+#[gpui::test]
+fn the_caret_keeps_to_its_row_where_a_paragraph_wraps(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    let paragraph = "The quick brown fox jumps over the lazy dog. "
+        .repeat(12)
+        .trim_end()
+        .to_string();
+    let len = paragraph.chars().count();
+    cx.simulate_input(&paragraph);
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("next");
+    cx.run_until_parked();
+
+    let top = |view: &Entity<Editor>, cx: &mut VisualTestContext, pos: Pos| {
+        view.read_with(cx, |editor, _| editor.caret_point(pos))
+            .unwrap()
+            .0
+    };
+    let (start, line_height) = view
+        .read_with(cx, |editor, _| editor.caret_point(p(0, 0)))
+        .unwrap();
+    let rows = ((top(&view, cx, p(0, len)).y - start.y) / line_height).round() as usize + 1;
+
+    // Down from the first column visits the first column of every row, then
+    // leaves the paragraph.
+    view.update(cx, |editor, cx| editor.set_selection(p(0, 0), p(0, 0), cx));
+    let mut row_starts = vec![0];
+    for row in 1..rows {
+        cx.simulate_keystrokes("down");
+        let at = caret(&view, cx);
+        assert_eq!(at.block, 0);
+        assert_eq!(
+            top(&view, cx, at),
+            point(start.x, start.y + line_height * row as f32)
+        );
+        row_starts.push(at.offset);
+    }
+    cx.simulate_keystrokes("down");
+    assert_eq!(caret(&view, cx), p(1, 0));
+    // And back up the same way.
+    for row in (0..rows).rev() {
+        cx.simulate_keystrokes("up");
+        assert_eq!(caret(&view, cx), p(0, row_starts[row]));
+    }
+
+    // Home and End stay on the caret's row, however often they are pressed.
+    let second = row_starts[1];
+    view.update(cx, |editor, cx| {
+        editor.set_selection(p(0, second + 5), p(0, second + 5), cx)
+    });
+    cx.simulate_keystrokes("home home");
+    assert_eq!(caret(&view, cx), p(0, second));
+    cx.simulate_keystrokes("end end");
+    let end = caret(&view, cx);
+    assert!(end.offset > second + 5 && end.offset < row_starts[2]);
+    assert_eq!(top(&view, cx, end).y, start.y + line_height);
+
+    // A click on the first glyph of a row, or beside the end of a row, puts
+    // the caret on that row.
+    let page = cx.debug_bounds("page").unwrap();
+    let second_row_y = start.y + line_height * 1.5;
+    click_at(cx, point(start.x + px(1.), second_row_y));
+    assert_eq!(caret(&view, cx), p(0, second));
+    click_at(cx, point(page.right() - px(20.), second_row_y));
+    assert_eq!(caret(&view, cx), end);
+
+    // Typing at the start of a row puts the character there.
+    view.update(cx, |editor, cx| {
+        editor.set_selection(p(0, second), p(0, second), cx)
+    });
+    cx.simulate_input("X");
+    cx.run_until_parked();
+    assert_eq!(caret(&view, cx), p(0, second + 1));
+    assert_eq!(
+        top(&view, cx, p(0, second)),
+        point(start.x, start.y + line_height)
+    );
+
+    // A Shift-Enter break is not a wrap: the caret before it ends its line.
+    cx.simulate_keystrokes("cmd-down enter");
+    cx.simulate_input("ab");
+    cx.simulate_keystrokes("shift-enter");
+    cx.simulate_input("cd");
+    cx.run_until_parked();
+    let first = top(&view, cx, p(2, 0));
+    assert_eq!(top(&view, cx, p(2, 2)).y, first.y);
+    assert!(top(&view, cx, p(2, 2)).x > first.x);
+    assert_eq!(
+        top(&view, cx, p(2, 3)),
+        point(first.x, first.y + line_height)
+    );
+}
