@@ -4,6 +4,11 @@ A local, block-based rich text editor (GPUI, Rust; macOS and Linux) in which eve
 character carries the record of the input that produced it: the key press at
 each layer of the system, and optionally the audio and video around it.
 
+A 90-second introduction: typing, pasting and dictating text, and what the
+editor records for each.
+
+https://github.com/user-attachments/assets/10e77c64-75da-455a-91f2-a91f2bd8b859
+
 > **Platform:** macOS 12 Monterey or later, and Linux (Wayland or X11). Input
 > capture uses IOKit, Quartz event taps and AppKit on macOS and evdev on
 > Linux. There is no Windows build yet.
