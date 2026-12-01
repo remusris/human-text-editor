@@ -24,7 +24,8 @@ sudo apt install build-essential pkg-config libasound2-dev libfontconfig-dev \
   libx11-xcb-dev libxcb1-dev
 ```
 
-`scripts/bundle.sh` is macOS-only.
+`scripts/bundle.sh` is macOS-only. To install on Linux, including giving the
+editor access to the keyboards, follow [docs/install-linux.md](docs/install-linux.md).
 
 ## What gets recorded
 
