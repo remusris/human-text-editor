@@ -173,15 +173,22 @@ stores which segment it is in and its offset.
 The sidebar lists every document in the library, and the exports you have
 opened.
 
+![The editor with the sidebar: four documents under Documents, "Essay draft" open, and one read-only export under Imported](docs/images/sidebar.png)
+
+Documents are the ones you write in. Exports under *Imported* are other
+people's signed documents, kept read-only (see
+[Exporting and opening exports](#exporting-and-opening-exports)).
+
 - **+** next to *Documents*, or **File → New Document** (⌘N), makes a
   document and selects its name for you to type over. Press Enter to keep
   the name, Escape to keep "Untitled".
 - Click a document to switch to it. The one you leave is saved first. The
   microphone and camera start off in each document you open.
-- Double-click a name, click its ✎, or use **File → Rename…** to rename it.
+- Double-click a name, click its ✎ (shown when you hover over the row), or
+  use **File → Rename…** to rename it.
   Two documents can't share a name (ignoring case), and names can't contain
   `/`, `\` or `:`.
-- Its ✕, or **File → Move to Trash…**, moves it to the system Trash after
+- Its ✕ (also on hover), or **File → Move to Trash…**, moves it to the system Trash after
   asking. When the last document goes, a new empty one takes its place.
 - The app reopens the document you had open when you quit.
 
