@@ -4,16 +4,82 @@ A local, block-based rich text editor (GPUI, Rust; macOS and Linux) in which eve
 character carries the record of the input that produced it: the key press at
 each layer of the system, and optionally the audio and video around it.
 
-## Run
+> **Platform:** macOS 12 Monterey or later, and Linux (Wayland or X11). Input
+> capture uses IOKit, Quartz event taps and AppKit on macOS and evdev on
+> Linux. There is no Windows build yet.
+
+## Install on macOS
+
+For Linux, see [docs/install-linux.md](docs/install-linux.md).
+
+### Prerequisites
+
+- **macOS 12 or later.**
+- **Xcode Command Line Tools** for the compiler, linker and `codesign`.
+  The full Xcode app is not needed: Metal shaders are compiled at startup.
+  ```sh
+  xcode-select --install
+  ```
+- **Rust 1.89 or newer** (the workspace uses edition 2024, and some
+  dependencies need 1.89). Install it with [rustup](https://rustup.rs):
+  ```sh
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  rustup update stable   # if Rust is already installed
+  ```
+
+### Build the app
+
+```sh
+git clone https://github.com/remusris/human-text-editor.git
+cd human-text-editor
+scripts/bundle.sh
+```
+
+This builds a release binary and wraps it in `dist/Human Text Editor.app`,
+with an ad-hoc code signature. Open it from Finder or with:
+
+```sh
+open "dist/Human Text Editor.app"
+```
+
+To keep it, drag it into `/Applications`. The first build takes a few
+minutes.
+
+### Grant permissions
+
+All permissions are optional. Without them the editor still works and
+labels typed text **Unverified** instead of **Hardware**.
+
+| Permission | Enables | Where |
+|------------|---------|-------|
+| Input Monitoring | L0/L1 keyboard layers (Hardware vs. Synthetic verdicts) | Click **Enable hardware verification…** in the top bar |
+| Microphone | Audio segments around key presses | Prompted when you first toggle **Microphone** |
+| Camera | Video segments around key presses | Prompted when you first toggle **Camera** |
+
+The first click on **Enable hardware verification…** shows the system
+prompt. If you already answered it, the button opens System Settings →
+Privacy & Security → Input Monitoring instead: switch **Human Text Editor**
+on there, then come back to the editor window. It picks up the permission
+when the window becomes active again, without a restart.
+
+The ad-hoc signature changes on every rebuild, so macOS treats each new
+build as a new app. After running `scripts/bundle.sh` again, grant the
+permissions again (remove the old entry from the list first if it is
+still there).
+
+## Run from source
 
 ```sh
 cargo run                      # opens the default document
 cargo run -- path/to/My.htedoc # or a document directory of your choice
-scripts/bundle.sh              # builds dist/Human Text Editor.app
 cargo test --workspace
 ```
 
-On macOS only the Command Line Tools are needed (no full Xcode).
+On macOS only the Command Line Tools are needed (no full Xcode). Run this
+way, the editor borrows the terminal's privacy permissions, so Input
+Monitoring, Microphone and Camera have to be granted to your terminal app
+(Terminal, iTerm, etc.) instead. Use the bundled app if you don't want your
+terminal to have those permissions.
 
 On Linux the build needs a C toolchain, `pkg-config` and the development
 files GPUI and ALSA link against. On Debian/Ubuntu:
