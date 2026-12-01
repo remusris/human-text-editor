@@ -177,6 +177,13 @@ impl Ledger {
         self.records.is_empty()
     }
 
+    /// Every record, ordered by id.
+    pub fn records_by_id(&self) -> Vec<Record> {
+        let mut records: Vec<Record> = self.records.values().cloned().collect();
+        records.sort_by_key(|r| r.id);
+        records
+    }
+
     pub fn trust(&self, id: RecordId) -> Trust {
         self.get(id).map_or(Trust::Unknown, Record::trust)
     }

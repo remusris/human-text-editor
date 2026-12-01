@@ -60,9 +60,13 @@ already has (Ubuntu package names): `libasound2t64`, `libxkbcommon0`,
 `libxkbcommon-x11-0`, `libwayland-client0` (Wayland sessions) and
 `libvulkan1` with a Vulkan driver.
 
-Optionally, add it to the application menu:
+Optionally, add it to the application menu, with its icon. The desktop file
+must keep this name: the window identifies itself as `human-text-editor`, and
+that is how the taskbar or dock finds its name and icon.
 
 ```sh
+install -Dm644 resources/icon.png \
+  ~/.local/share/icons/hicolor/512x512/apps/human-text-editor.png
 mkdir -p ~/.local/share/applications
 cat > ~/.local/share/applications/human-text-editor.desktop <<EOF
 [Desktop Entry]
@@ -70,10 +74,15 @@ Type=Application
 Name=Human Text Editor
 Comment=A text editor that records how every character was typed
 Exec=$HOME/.local/bin/human-text-editor
+Icon=human-text-editor
+StartupWMClass=human-text-editor
 Terminal=false
 Categories=Office;TextEditor;
 EOF
 ```
+
+Started some other way (from a terminal, say) while this file is not
+installed, the window shows a generic icon.
 
 ## 5. Give it access to the keyboards (hardware verification)
 
@@ -146,6 +155,7 @@ install -Dm755 target/release/human-text-editor ~/.local/bin/human-text-editor
 
 ```sh
 rm ~/.local/bin/human-text-editor ~/.local/share/applications/human-text-editor.desktop
+rm ~/.local/share/icons/hicolor/512x512/apps/human-text-editor.png
 sudo gpasswd -d "$USER" input          # if you added yourself to the group
 rm -r ~/.local/share/"Human Text Editor"   # your documents; only if you want them gone
 ```

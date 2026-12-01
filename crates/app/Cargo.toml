@@ -19,11 +19,24 @@ gpui = { version = "0.2.2", features = ["runtime_shaders"] }
 hte-sysevents = { path = "../sysevents" }
 hte-media = { path = "../media" }
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
 unicode-segmentation = "1"
 libc.workspace = true
 # Decoding recorded video frames for the inspector.
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
+ed25519-dalek = "2"
+sha2 = "0.10"
+base64 = "0.22"
+getrandom = "0.2"
+trash = "5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Setting the Dock icon when run without an app bundle (`cargo run`).
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std", "NSApplication", "NSImage", "NSResponder",
+] }
 
 [dev-dependencies]
 gpui = { version = "0.2.2", features = ["runtime_shaders", "test-support"] }

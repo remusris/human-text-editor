@@ -141,6 +141,8 @@ impl Editor {
             ToggleInspector => |this, cx| this.toggle_inspector(cx),
             ToggleProvenance => |this, cx| { this.show_trust = !this.show_trust; cx.notify() },
             Cancel => |this, cx| this.cancel(cx),
+            ExportDocument => |this, cx| this.export(true, cx),
+            ExportWithoutMedia => |this, cx| this.export(false, cx),
         )
     }
 
@@ -217,7 +219,7 @@ impl Editor {
             )
         };
 
-        div()
+        let bar = div()
             .flex()
             .flex_row()
             .items_center()
@@ -227,39 +229,101 @@ impl Editor {
             .px(px(12.))
             .border_b_1()
             .border_color(theme.border)
-            .bg(theme.panel)
-            .child(div().flex_1())
-            .child(hardware)
-            .child(
-                media_chip("mic", "Microphone", &self.media_status.audio)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_audio(cx))),
-            )
-            .child(
-                media_chip("camera", "Camera", &self.media_status.video)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_video(cx))),
-            )
-            .child(
-                Self::chip(
-                    "trust-overlay",
-                    "Show provenance",
-                    None,
-                    self.show_trust,
-                    theme,
+            .bg(theme.panel);
+        let bar = match &self.viewing {
+            Some(viewing) => bar.child(Self::render_viewing_banner(viewing, theme)),
+            None => bar
+                .child(div().flex_1())
+                .child(hardware)
+                .child(
+                    media_chip("mic", "Microphone", &self.media_status.audio)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_audio(cx))),
                 )
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.show_trust = !this.show_trust;
-                    cx.notify();
-                })),
+                .child(
+                    media_chip("camera", "Camera", &self.media_status.video)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_video(cx))),
+                ),
+        };
+        bar.child(
+            Self::chip(
+                "trust-overlay",
+                "Show provenance",
+                None,
+                self.show_trust,
+                theme,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.show_trust = !this.show_trust;
+                cx.notify();
+            })),
+        )
+        .child(
+            Self::chip(
+                "inspector-toggle",
+                "Inspector",
+                None,
+                self.inspector_open,
+                theme,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_inspector(cx))),
+        )
+    }
+
+    /// Who signed the export being viewed, and that it cannot be edited.
+    fn render_viewing_banner(viewing: &Viewing, theme: &Theme) -> Stateful<Div> {
+        let media = if viewing.media_included {
+            "media included"
+        } else {
+            "media not included"
+        };
+        div()
+            .id("viewing-banner")
+            .debug_selector(|| "viewing-banner".into())
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(10.))
+            .child(
+                div()
+                    .flex_none()
+                    .px(px(7.))
+                    .py(px(2.))
+                    .rounded(px(5.))
+                    .bg(theme.active)
+                    .text_size(px(11.))
+                    .text_color(theme.text)
+                    .child("Read-only"),
             )
             .child(
-                Self::chip(
-                    "inspector-toggle",
-                    "Inspector",
-                    None,
-                    self.inspector_open,
-                    theme,
-                )
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_inspector(cx))),
+                div()
+                    .flex_none()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(6.))
+                    .text_size(px(12.))
+                    .child(div().size(px(7.)).rounded_full().bg(theme.ok))
+                    .child(format!(
+                        "Signature valid · signed by {}",
+                        viewing.fingerprint
+                    )),
+            )
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(px(12.))
+                    .text_color(theme.muted)
+                    .child(format!(
+                        "{} · exported {} · {media}",
+                        viewing.title,
+                        // To the second: milliseconds mean nothing here.
+                        super::inspector::format_local_time(viewing.exported_unix_ms)
+                            .rsplit_once('.')
+                            .map_or_else(String::new, |(time, _)| time.to_string())
+                    )),
             )
     }
 
@@ -308,6 +372,10 @@ impl Editor {
         notes.extend(self.access_help());
 
         let saved = match (&self.store, self.dirty_since) {
+            _ if self.exporting => "Exporting…".to_string(),
+            (None, _) if let Some(viewing) = &self.viewing => {
+                format!("Read-only export · {}", viewing.source.display())
+            }
             (None, _) => "Not saved (in memory)".to_string(),
             (Some(_), Some(_)) => "Saving…".to_string(),
             (Some(store), None) => format!("Saved locally · {}", store.dir().display()),
@@ -342,6 +410,11 @@ impl Editor {
                     .map(|note| div().text_color(theme.warn).truncate().child(note)),
             )
             .child(div().flex_1())
+            .children(
+                self.notice
+                    .clone()
+                    .map(|notice| div().truncate().text_color(theme.text).child(notice)),
+            )
             .child(div().truncate().child(saved))
     }
 
@@ -524,6 +597,7 @@ impl Editor {
         .size_full();
 
         let (hover, muted) = (theme.hover, theme.muted);
+        let read_only = self.is_read_only();
         let handle = div()
             .id(("handle", id))
             .debug_selector(move || format!("handle-{ix}"))
@@ -537,19 +611,21 @@ impl Editor {
             .text_color(theme.faint)
             .cursor_grab()
             .invisible()
-            .group_hover("block-row", |s| s.visible())
+            .when(!read_only, |d| d.group_hover("block-row", |s| s.visible()))
             .hover(move |s| s.bg(hover).text_color(muted))
             .child("⋮⋮")
             // Don't let the page treat a grab as a click into the text.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .on_drag(
-                DraggedBlock {
-                    id,
-                    preview,
-                    theme: *theme,
-                },
-                |dragged, _, _, cx| cx.new(|_| dragged.clone()),
-            );
+            .when(!read_only, |d| {
+                d.on_drag(
+                    DraggedBlock {
+                        id,
+                        preview,
+                        theme: *theme,
+                    },
+                    |dragged, _, _, cx| cx.new(|_| dragged.clone()),
+                )
+            });
 
         let drop_line = |at_bottom: bool| {
             div()
@@ -594,16 +670,19 @@ impl Editor {
                     .line_height(LINE_HEIGHT)
                     .child(styled)
                     .child(tracker)
-                    .when(self.doc.is_blank() && self.marked.is_none(), |d| {
-                        d.child(
-                            div()
-                                .absolute()
-                                .top(BLOCK_PAD)
-                                .left_0()
-                                .text_color(theme.faint)
-                                .child("Start typing…"),
-                        )
-                    }),
+                    .when(
+                        self.doc.is_blank() && self.marked.is_none() && !read_only,
+                        |d| {
+                            d.child(
+                                div()
+                                    .absolute()
+                                    .top(BLOCK_PAD)
+                                    .left_0()
+                                    .text_color(theme.faint)
+                                    .child("Start typing…"),
+                            )
+                        },
+                    ),
             )
             .when(dragging_this && self.drop_before == Some(ix), |d| {
                 d.child(drop_line(false))
@@ -752,11 +831,15 @@ impl Editor {
             .cursor_default()
             // A press on the bar itself must not reach the page underneath.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(style_button("tb-bold", "B", Style::BOLD, cx).font_weight(FontWeight::BOLD))
-            .child(style_button("tb-italic", "I", Style::ITALIC, cx).italic())
-            .child(style_button("tb-underline", "U", Style::UNDERLINE, cx).underline())
-            .child(style_button("tb-strike", "S", Style::STRIKE, cx).line_through())
-            .child(div().w(px(1.)).h(px(18.)).mx(px(4.)).bg(theme.border))
+            .when(!self.is_read_only(), |bar| {
+                bar.child(
+                    style_button("tb-bold", "B", Style::BOLD, cx).font_weight(FontWeight::BOLD),
+                )
+                .child(style_button("tb-italic", "I", Style::ITALIC, cx).italic())
+                .child(style_button("tb-underline", "U", Style::UNDERLINE, cx).underline())
+                .child(style_button("tb-strike", "S", Style::STRIKE, cx).line_through())
+                .child(div().w(px(1.)).h(px(18.)).mx(px(4.)).bg(theme.border))
+            })
             .child(
                 button("tb-inspect", self.inspector_open)
                     .gap(px(5.))

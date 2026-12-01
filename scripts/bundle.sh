@@ -11,8 +11,9 @@ cargo build --release -p human-text-editor
 
 APP="dist/Human Text Editor.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp resources/Info.plist "$APP/Contents/Info.plist"
+cp resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp target/release/human-text-editor "$APP/Contents/MacOS/human-text-editor"
 
 # Ad-hoc signature: enough for macOS to track permissions for this build.

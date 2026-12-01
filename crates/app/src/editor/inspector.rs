@@ -736,7 +736,14 @@ impl Editor {
     // ---- audio -------------------------------------------------------------
 
     /// What to say about a clip whose segment is not on disk (yet).
-    fn missing_segment(record: &Record, clip: ClipRef) -> String {
+    fn missing_segment(&self, record: &Record, clip: ClipRef) -> String {
+        if let Some(viewing) = &self.viewing {
+            return if viewing.media_included {
+                format!("Segment #{} is not in this export.", clip.segment)
+            } else {
+                "Media was not included in this export.".into()
+            };
+        }
         // A segment closes 250 ms after its last key press and is capped at
         // 30 s; well past that, it is not coming.
         let age_ns = clock::uptime_ns().saturating_sub(record.handled_uptime_ns);
@@ -780,7 +787,7 @@ impl Editor {
             return base.child(
                 div()
                     .text_color(theme.muted)
-                    .child(Self::missing_segment(record, clip)),
+                    .child(self.missing_segment(record, clip)),
             );
         };
         let Some(audio) = segment.audio.clone() else {
@@ -970,7 +977,7 @@ impl Editor {
             return base.child(
                 div()
                     .text_color(theme.muted)
-                    .child(Self::missing_segment(record, clip)),
+                    .child(self.missing_segment(record, clip)),
             );
         };
         let Some(video) = segment.video.clone().filter(|v| !v.frames.is_empty()) else {
@@ -1249,7 +1256,7 @@ fn preview(text: &str, max_chars: usize) -> String {
 }
 
 /// `2026-11-30 19:52:03.123` in the local time zone.
-fn format_local_time(unix_ms: u64) -> String {
+pub(super) fn format_local_time(unix_ms: u64) -> String {
     let seconds = (unix_ms / 1000) as libc::time_t;
     // SAFETY: `tm` is a plain C struct for which all-zero is valid, and
     // `localtime_r` only writes through the pointer we give it.

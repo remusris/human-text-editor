@@ -3,12 +3,17 @@
 //!
 //! Submodules add the system text-input protocol ([`input`]), rendering
 //! ([`view`]) and the metadata side panel ([`inspector`]).
+//!
+//! An editor opened on an export ([`Session::view`]) is read-only: every
+//! command that would change the document, the ledger or the disk is
+//! refused, and nothing is captured.
 
 mod input;
 mod inspector;
 mod view;
 
 use crate::doc::{BlockId, Doc, Pos, RecordId, Style};
+use crate::export::{self, ExtractedMedia, Verified};
 use crate::provenance::{GpuiKey, InputKind, Ledger, Trust};
 use crate::store::{Loaded, Store};
 use gpui::{
@@ -69,6 +74,10 @@ actions!(
         ToggleInspector,
         ToggleProvenance,
         Cancel,
+        /// Save a signed export, media included.
+        ExportDocument,
+        /// Save a signed export of the text and its records only.
+        ExportWithoutMedia,
     ]
 );
 
@@ -123,6 +132,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-shift-i", ToggleInspector, c),
         KeyBinding::new("cmd-shift-p", ToggleProvenance, c),
         KeyBinding::new("escape", Cancel, c),
+        KeyBinding::new("cmd-shift-e", ExportDocument, c),
     ]);
 }
 
@@ -214,20 +224,92 @@ struct VideoPlayback {
     started: Instant,
 }
 
+/// An export ready to be written off the main thread.
+struct ExportJob {
+    payload: export::Payload,
+    segments: Vec<Segment>,
+    media_root: PathBuf,
+}
+
+impl ExportJob {
+    fn write(
+        mut self,
+        path: &std::path::Path,
+        key_path: &std::path::Path,
+    ) -> std::io::Result<String> {
+        let mut skipped = Vec::new();
+        if self.payload.media_included {
+            let collected = export::collect_media(&self.media_root, &self.segments);
+            self.payload.segments = collected.segments;
+            self.payload.media = collected.files;
+            skipped = collected.skipped;
+        }
+        let identity = export::Identity::load_or_create(key_path)?;
+        export::write(path, &self.payload, &identity)?;
+        let name = path.file_name().map_or_else(
+            || path.display().to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
+        let media = if !self.payload.media_included {
+            " · without media".to_string()
+        } else if skipped.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " · {} media segment(s) missing on disk, left out",
+                skipped.len()
+            )
+        };
+        Ok(format!(
+            "Exported {name}{media} · signed by {}",
+            identity.fingerprint()
+        ))
+    }
+}
+
+/// Where the export dialog starts: Documents if there is one.
+fn export_dir() -> PathBuf {
+    let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("."), PathBuf::from);
+    let documents = home.join("Documents");
+    if documents.is_dir() { documents } else { home }
+}
+
 /// Everything the editor needs from the outside world.
 pub struct Session {
     pub store: Option<Store>,
     pub loaded: Loaded,
-    pub capture: Capture,
+    /// Shared by every document opened in the app: capture is started once.
+    pub capture: Rc<Capture>,
     pub recorder: Recorder,
     /// Directory the recorder writes under (segment paths are relative to it).
     pub media_root: PathBuf,
+    /// Set when this is a read-only view of an export.
+    pub viewing: Option<Viewing>,
+}
+
+/// What a read-only view of an export shows about where it came from.
+pub struct Viewing {
+    pub title: String,
+    /// Of the key that signed the export (checked, not taken from the file).
+    pub fingerprint: String,
+    pub exported_unix_ms: u64,
+    pub media_included: bool,
+    /// The export file.
+    pub source: PathBuf,
+    /// The embedded media, unpacked for the inspector; removed on close.
+    _media: Option<ExtractedMedia>,
 }
 
 impl Session {
     /// Open (or create) the document directory and start system capture.
     /// Main thread only.
     pub fn open(dir: PathBuf) -> std::io::Result<Self> {
+        Self::open_with(dir, Rc::new(Capture::start()))
+    }
+
+    /// Open (or create) the document directory, using capture that is
+    /// already running.
+    pub fn open_with(dir: PathBuf, capture: Rc<Capture>) -> std::io::Result<Self> {
         let (store, loaded) = Store::open(dir)?;
         let media_root = store.media_dir();
         let next = |kind: MediaKind| {
@@ -249,9 +331,49 @@ impl Session {
         Ok(Self {
             store: Some(store),
             loaded,
-            capture: Capture::start(),
+            capture,
             recorder,
             media_root,
+            viewing: None,
+        })
+    }
+
+    /// A read-only view of an export whose signature has been checked. No
+    /// document directory, no capture; embedded media is unpacked to a
+    /// temporary directory for as long as the view is open.
+    pub fn view(source: PathBuf, verified: Verified) -> std::io::Result<Self> {
+        let Verified {
+            payload,
+            fingerprint,
+        } = verified;
+        let media = if payload.media.is_empty() {
+            None
+        } else {
+            Some(ExtractedMedia::new(&payload)?)
+        };
+        let media_root = media.as_ref().map_or_else(
+            || std::env::temp_dir().join("hte-view-no-media"),
+            |m| m.dir().to_path_buf(),
+        );
+        Ok(Self {
+            store: None,
+            loaded: Loaded {
+                doc: payload.doc,
+                records: payload.records,
+                segments: payload.segments,
+                warnings: Vec::new(),
+            },
+            capture: Rc::new(Capture::disabled()),
+            recorder: Recorder::new(media_root.clone(), hte_media::Config::default()),
+            media_root,
+            viewing: Some(Viewing {
+                title: payload.title,
+                fingerprint,
+                exported_unix_ms: payload.exported_unix_ms,
+                media_included: payload.media_included,
+                source,
+                _media: media,
+            }),
         })
     }
 
@@ -261,9 +383,10 @@ impl Session {
         Self {
             store: None,
             loaded: Loaded::default(),
-            capture: Capture::disabled(),
+            capture: Rc::new(Capture::disabled()),
             recorder: Recorder::new(media_root.clone(), hte_media::Config::default()),
             media_root,
+            viewing: None,
         }
     }
 }
@@ -298,7 +421,7 @@ pub struct Editor {
     /// While a block is dragged: the index it would be inserted before.
     drop_before: Option<usize>,
 
-    capture: Capture,
+    capture: Rc<Capture>,
     capture_status: CaptureStatus,
     ledger: Ledger,
     active_key: Option<ActiveKey>,
@@ -314,6 +437,14 @@ pub struct Editor {
     store: Option<Store>,
     dirty_since: Option<Instant>,
     warnings: Vec<String>,
+    /// Set when this editor is a read-only view of an export.
+    viewing: Option<Viewing>,
+    /// Outcome of the last export, shown in the status bar.
+    notice: Option<String>,
+    exporting: bool,
+    /// Set by [`Editor::close`]: the document is saved and closed, and this
+    /// editor records and writes nothing more.
+    closed: bool,
 
     inspector_open: bool,
     inspect_index: usize,
@@ -344,6 +475,7 @@ impl Editor {
             capture,
             recorder,
             media_root,
+            viewing,
         } = session;
         let Loaded {
             doc,
@@ -435,6 +567,10 @@ impl Editor {
             store,
             dirty_since: None,
             warnings,
+            viewing,
+            notice: None,
+            exporting: false,
+            closed: false,
             inspector_open: false,
             inspect_index: 0,
             inspect_key: (Selection::caret(end), None),
@@ -475,6 +611,19 @@ impl Editor {
         self.inspector_open
     }
 
+    /// True for a view of an export: nothing can change the document.
+    pub fn is_read_only(&self) -> bool {
+        self.viewing.is_some()
+    }
+
+    pub fn viewing(&self) -> Option<&Viewing> {
+        self.viewing.as_ref()
+    }
+
+    pub fn notice(&self) -> Option<&str> {
+        self.notice.as_deref()
+    }
+
     /// The provenance judgement for the character at `pos`.
     pub fn trust_at(&self, pos: Pos) -> Option<Trust> {
         let cell = self.doc.blocks.get(pos.block)?.cells.get(pos.offset)?;
@@ -504,6 +653,10 @@ impl Editor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A read-only view records nothing, nor does a closed document.
+        if self.is_read_only() || self.closed {
+            return;
+        }
         // Where the capture cannot watch key events reach the application
         // itself (Linux), this keystroke is also its layer 2. It stays "the
         // key being dispatched" while the toolkit hands it to bindings and
@@ -540,6 +693,9 @@ impl Editor {
     /// The record for the key press being dispatched right now, created on
     /// first use. `None` when no key press is being dispatched.
     fn key_record(&mut self) -> Option<RecordId> {
+        if self.is_read_only() || self.closed {
+            return None;
+        }
         let event = self
             .capture
             .current_key_event()
@@ -645,6 +801,9 @@ impl Editor {
 
     /// Periodic housekeeping. Returns how long to wait before the next call.
     fn tick(&mut self, cx: &mut Context<Self>) -> Duration {
+        if self.closed {
+            return Duration::from_secs(3600);
+        }
         let mut changed = self
             .ledger
             .resolve_pending(&self.capture, clock::uptime_ns());
@@ -729,6 +888,25 @@ impl Editor {
         }
     }
 
+    /// Save everything and let go of the document: microphone and camera
+    /// off, every record and segment written. Afterwards this editor
+    /// records and writes nothing, so its directory may be renamed or
+    /// removed. Call before dropping it while the app keeps running.
+    pub fn close(&mut self) {
+        if self.closed {
+            return;
+        }
+        self.recorder.set_audio(false);
+        self.recorder.set_video(false);
+        self.flush_to_disk();
+        self.store = None;
+        self.closed = true;
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.closed
+    }
+
     /// Write everything out now (quit).
     pub fn flush_to_disk(&mut self) {
         self.recorder.flush();
@@ -746,6 +924,100 @@ impl Editor {
             let _ = store.save_doc(&self.doc);
         }
         self.dirty_since = None;
+    }
+
+    // ---- export ------------------------------------------------------------
+
+    /// Ask where to save a signed export, then write it in the background.
+    pub fn export(&mut self, include_media: bool, cx: &mut Context<Self>) {
+        if self.is_read_only() {
+            // Re-exporting would put this installation's signature on
+            // someone else's document.
+            self.notice = Some("An opened export can't be exported again.".into());
+            cx.notify();
+            return;
+        }
+        if self.exporting {
+            return;
+        }
+        let job = self.export_job(include_media);
+        let suggested = format!("{}.{}", job.payload.title, export::EXTENSION);
+        let path = cx.prompt_for_new_path(&export_dir(), Some(&suggested));
+        self.exporting = true;
+        cx.spawn(async move |this, cx| {
+            let result = match path.await {
+                Ok(Ok(Some(path))) => {
+                    let key = Store::signing_key_path();
+                    Some(
+                        cx.background_executor()
+                            .spawn(async move { job.write(&path, &key) })
+                            .await,
+                    )
+                }
+                Ok(Err(error)) => Some(Err(std::io::Error::other(error))),
+                // Cancelled.
+                Ok(Ok(None)) | Err(_) => None,
+            };
+            this.update(cx, |this, cx| {
+                this.exporting = false;
+                if let Some(result) = result {
+                    this.notice = Some(match result {
+                        Ok(done) => done,
+                        Err(error) => format!("Export failed: {error}"),
+                    });
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Export to `path` now, signing with the key at `key_path`. Returns
+    /// what to tell the user. (The dialog-free path, for tests and scripts.)
+    pub fn export_to(
+        &mut self,
+        path: &std::path::Path,
+        include_media: bool,
+        key_path: &std::path::Path,
+    ) -> std::io::Result<String> {
+        if self.is_read_only() {
+            return Err(std::io::Error::other(
+                "an opened export can't be exported again",
+            ));
+        }
+        self.export_job(include_media).write(path, key_path)
+    }
+
+    /// Everything an export needs from the editor, taken on the main thread.
+    fn export_job(&mut self, include_media: bool) -> ExportJob {
+        // Everything recorded so far goes in: close open media segments,
+        // resolve what can be resolved, and save.
+        self.flush_to_disk();
+        let title = self
+            .store
+            .as_ref()
+            .and_then(|store| store.dir().file_stem())
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "Untitled".into());
+        let mut segments: Vec<Segment> = self.segments.values().cloned().collect();
+        segments.sort_by_key(|s| (s.kind == MediaKind::Video, s.id));
+        ExportJob {
+            payload: export::Payload {
+                title,
+                exported_unix_ms: std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_millis() as u64),
+                app_version: env!("CARGO_PKG_VERSION").into(),
+                doc: self.doc.clone(),
+                records: self.ledger.records_by_id(),
+                segments: Vec::new(),
+                media_included: include_media,
+                media: Vec::new(),
+            },
+            segments,
+            media_root: self.media_root.clone(),
+        }
     }
 
     // ---- capture controls --------------------------------------------------
@@ -851,6 +1123,9 @@ impl Editor {
     }
 
     pub fn undo(&mut self, cx: &mut Context<Self>) {
+        if self.is_read_only() {
+            return;
+        }
         self.note_action("undo");
         let Some(snapshot) = self.undo.pop() else {
             return;
@@ -864,6 +1139,9 @@ impl Editor {
     }
 
     pub fn redo(&mut self, cx: &mut Context<Self>) {
+        if self.is_read_only() {
+            return;
+        }
         self.note_action("redo");
         let Some(snapshot) = self.redo.pop() else {
             return;
@@ -895,6 +1173,9 @@ impl Editor {
         composing: bool,
         cx: &mut Context<Self>,
     ) -> (Pos, Pos) {
+        if self.is_read_only() {
+            return (from, from);
+        }
         let record =
             self.input_record(InputKind::Key, if composing { "compose" } else { "insert" });
         self.append_record_text(record, text, composing);
@@ -925,6 +1206,9 @@ impl Editor {
     }
 
     fn delete_range(&mut self, action: &str, from: Pos, to: Pos, cx: &mut Context<Self>) {
+        if self.is_read_only() {
+            return;
+        }
         self.note_action(action);
         if from == to {
             return;
@@ -960,6 +1244,9 @@ impl Editor {
     }
 
     pub fn newline(&mut self, cx: &mut Context<Self>) {
+        if self.is_read_only() {
+            return;
+        }
         let record = self.input_record(InputKind::Key, "newline");
         let (from, to) = self.sel.range();
         self.begin_edit(EditKind::Other);
@@ -977,7 +1264,7 @@ impl Editor {
     }
 
     pub fn paste_text(&mut self, text: &str, cx: &mut Context<Self>) {
-        if text.is_empty() {
+        if text.is_empty() || self.is_read_only() {
             return;
         }
         let record = self.input_record(InputKind::Paste, "paste");
@@ -1010,7 +1297,7 @@ impl Editor {
     }
 
     fn cut(&mut self, cx: &mut Context<Self>) {
-        if self.sel.is_empty() {
+        if self.sel.is_empty() || self.is_read_only() {
             return;
         }
         cx.write_to_clipboard(ClipboardItem::new_string(self.selected_text()));
@@ -1019,6 +1306,9 @@ impl Editor {
     }
 
     pub fn toggle_style(&mut self, flag: Style, cx: &mut Context<Self>) {
+        if self.is_read_only() {
+            return;
+        }
         self.note_action("format");
         if self.sel.is_empty() {
             let base = self
@@ -1074,6 +1364,9 @@ impl Editor {
 
     /// Move a block so it sits before the block currently at `before`.
     pub fn move_block(&mut self, id: BlockId, before: usize, cx: &mut Context<Self>) {
+        if self.is_read_only() {
+            return;
+        }
         let Some(from) = self.doc.index_of(id) else {
             return;
         };

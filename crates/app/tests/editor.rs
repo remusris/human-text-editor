@@ -952,3 +952,147 @@ fn on_linux_the_dispatched_keystroke_is_the_key_press_behind_the_text(cx: &mut T
         assert_eq!(bang.characters.as_deref(), Some("!"));
     });
 }
+
+// ---- export and read-only view ---------------------------------------------
+
+fn export_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "hte-export-view-{name}-{}-{}",
+        std::process::id(),
+        clock::uptime_ns()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[gpui::test]
+fn an_export_opens_read_only_with_its_text_and_provenance(cx: &mut TestAppContext) {
+    let dir = export_dir("roundtrip");
+    let file = dir.join("essay.hte.json");
+    let key = dir.join("signing.key");
+
+    // The author writes something with mixed provenance and formatting.
+    let (author, acx) = open(cx);
+    acx.simulate_input("hi ");
+    acx.write_to_clipboard(ClipboardItem::new_string("there".into()));
+    acx.simulate_keystrokes("cmd-v enter");
+    acx.simulate_input("second");
+    author.update(acx, |editor, cx| editor.set_selection(p(0, 0), p(0, 2), cx));
+    acx.simulate_keystrokes("cmd-b");
+    let notice = author
+        .update(acx, |editor, _| editor.export_to(&file, false, &key))
+        .unwrap();
+    let fingerprint = human_text_editor::export::Identity::load_or_create(&key)
+        .unwrap()
+        .fingerprint();
+    assert!(notice.contains("without media"), "{notice}");
+    assert!(notice.contains(&fingerprint), "{notice}");
+    let (author_text, author_trust, author_records) = author.read_with(acx, |editor, _| {
+        let blocks: Vec<String> = editor.doc().blocks.iter().map(|b| b.text()).collect();
+        let trust: Vec<Trust> = (0..8).map(|i| editor.trust_at(p(0, i)).unwrap()).collect();
+        (blocks, trust, editor.ledger().len())
+    });
+    let on_disk = std::fs::read(&file).unwrap();
+
+    // Someone else opens it.
+    let verified = human_text_editor::export::read(&file).unwrap();
+    assert_eq!(verified.fingerprint, fingerprint);
+    assert!(!verified.payload.media_included);
+    let session = Session::view(file.clone(), verified).unwrap();
+    let (view, cx) = open_with(acx, session);
+
+    view.read_with(cx, |editor, _| {
+        assert!(editor.is_read_only());
+        let viewing = editor.viewing().unwrap();
+        assert_eq!(viewing.fingerprint, fingerprint);
+        assert!(!viewing.media_included);
+        assert_eq!(editor.ledger().len(), author_records);
+        let trust: Vec<Trust> = (0..8).map(|i| editor.trust_at(p(0, i)).unwrap()).collect();
+        assert_eq!(trust, author_trust);
+    });
+    assert_eq!(blocks(&view, cx), author_text);
+    assert_eq!(styled(&view, cx, Style::BOLD)[..3], [true, true, false]);
+    assert!(cx.debug_bounds("viewing-banner").is_some());
+
+    // Nothing changes the document: typing, input methods, deleting,
+    // newlines, pasting, formatting, cutting, undo.
+    cx.simulate_input("x");
+    cx.simulate_keystrokes("backspace delete enter shift-enter cmd-v cmd-z");
+    view.update_in(cx, |editor, window, cx| {
+        editor.replace_and_mark_text_in_range(None, "´", None, window, cx);
+        editor.replace_text_in_range(None, "é", window, cx);
+    });
+    cx.simulate_keystrokes("cmd-a cmd-b cmd-i cmd-x");
+    assert_eq!(blocks(&view, cx), author_text);
+    assert_eq!(styled(&view, cx, Style::BOLD)[..3], [true, true, false]);
+    assert!(!styled(&view, cx, Style::ITALIC).contains(&true));
+    view.read_with(cx, |editor, _| {
+        // Not even key presses were recorded.
+        assert_eq!(editor.ledger().len(), author_records);
+    });
+
+    // Reading still works: the selection survived, copy and the inspector.
+    cx.simulate_keystrokes("cmd-c");
+    assert_eq!(
+        cx.read_from_clipboard().and_then(|i| i.text()).as_deref(),
+        Some("hi there\nsecond")
+    );
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("tb-inspect").is_some());
+    assert!(cx.debug_bounds("tb-bold").is_none());
+
+    // It cannot be re-signed from here, and the file was never touched.
+    view.update(cx, |editor, _| {
+        assert!(
+            editor
+                .export_to(&dir.join("again.hte.json"), true, &key)
+                .is_err()
+        );
+    });
+    assert!(!dir.join("again.hte.json").exists());
+    assert_eq!(std::fs::read(&file).unwrap(), on_disk);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[gpui::test]
+fn a_block_cannot_be_dragged_in_a_read_only_view(cx: &mut TestAppContext) {
+    let dir = export_dir("drag");
+    let file = dir.join("doc.hte.json");
+    let (author, acx) = open(cx);
+    acx.simulate_input("first");
+    acx.simulate_keystrokes("enter");
+    acx.simulate_input("second");
+    author
+        .update(acx, |editor, _| {
+            editor.export_to(&file, true, &dir.join("key"))
+        })
+        .unwrap();
+    let verified = human_text_editor::export::read(&file).unwrap();
+    assert!(verified.payload.media_included);
+    let (view, cx) = open_with(acx, Session::view(file, verified).unwrap());
+
+    let row = cx.debug_bounds("block-0").unwrap();
+    cx.simulate_mouse_move(row.center(), None, Modifiers::none());
+    cx.run_until_parked();
+    let handle = cx.debug_bounds("handle-0").unwrap().center();
+    let last = cx.debug_bounds("block-1").unwrap();
+    let target = point(handle.x, last.bottom() - px(2.));
+    cx.simulate_mouse_down(handle, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(
+        point(handle.x, handle.y + px(12.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_up(target, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(blocks(&view, cx), ["first", "second"]);
+    // A direct call is refused too.
+    view.update(cx, |editor, cx| {
+        let id = editor.doc().blocks[0].id;
+        editor.move_block(id, 2, cx);
+    });
+    assert_eq!(blocks(&view, cx), ["first", "second"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

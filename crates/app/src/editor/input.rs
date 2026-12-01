@@ -93,6 +93,9 @@ impl EntityInputHandler for Editor {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.is_read_only() {
+            return;
+        }
         let (from, to) = self.input_target(range_utf16);
         self.marked = None;
         self.type_text(from, to, text, false, cx);
@@ -106,6 +109,9 @@ impl EntityInputHandler for Editor {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.is_read_only() {
+            return;
+        }
         let (from, to) = self.input_target(range_utf16);
         let (start, end) = self.type_text(from, to, new_text, true, cx);
         self.marked = (start != end).then_some((start.block, start.offset..end.offset));

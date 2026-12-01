@@ -41,7 +41,7 @@ scripts/bundle.sh
 ```
 
 This builds a release binary and wraps it in `dist/Human Text Editor.app`,
-with an ad-hoc code signature. Open it from Finder or with:
+with its icon and an ad-hoc code signature. Open it from Finder or with:
 
 ```sh
 open "dist/Human Text Editor.app"
@@ -75,8 +75,8 @@ still there).
 ## Run from source
 
 ```sh
-cargo run                      # opens the default document
-cargo run -- path/to/My.htedoc # or a document directory of your choice
+cargo run                      # opens your library (see "Documents" below)
+cargo run -- path/to/My.htedoc # opens that document; the sidebar lists the ones next to it
 cargo test --workspace
 ```
 
@@ -168,6 +168,23 @@ starts with that 1 s of pre-roll; each further key press extends it to 250 ms
 past itself; 250 ms of silence on the keyboard closes it. Every key press
 stores which segment it is in and its offset.
 
+## Documents
+
+The sidebar lists every document in the library, and the exports you have
+opened.
+
+- **+** next to *Documents*, or **File → New Document** (⌘N), makes a
+  document and selects its name for you to type over. Press Enter to keep
+  the name, Escape to keep "Untitled".
+- Click a document to switch to it. The one you leave is saved first. The
+  microphone and camera start off in each document you open.
+- Double-click a name, click its ✎, or use **File → Rename…** to rename it.
+  Two documents can't share a name (ignoring case), and names can't contain
+  `/`, `\` or `:`.
+- Its ✕, or **File → Move to Trash…**, moves it to the system Trash after
+  asking. When the last document goes, a new empty one takes its place.
+- The app reopens the document you had open when you quit.
+
 ## Using it
 
 - Type; **Enter** starts a block, **Shift-Enter** breaks a line inside one.
@@ -178,12 +195,64 @@ stores which segment it is in and its offset.
   record: verdict, timing, the event at each layer, the audio waveform and the
   video frame at the key press, with playback.
 
+## Exporting and opening exports
+
+**File → Export…** (⇧⌘E) saves the document as one signed `.hte.json` file:
+the text and styles, every input record, and the recorded audio and video.
+**File → Export Without Media…** leaves the audio and video out; the records
+still say which key presses had media.
+
+**File → Open Export…** (⌘O), or the **+** next to *Imported*, checks an
+export's signature. If it holds, the app keeps a copy under *Imported* in the
+sidebar and opens it read-only. An export that fails the check is not kept.
+`human-text-editor path/to/file.hte.json` opens one in a window of its own
+instead, without adding it to the library.
+
+Nothing in an export can be typed, pasted, deleted, formatted or reordered.
+Nothing is recorded and nothing is saved. Selecting, copying, the provenance
+tint and the metadata panel all work. The signature is checked again every
+time the export is opened, so a kept copy changed on disk is refused too.
+Renaming or trashing an import touches only the kept copy, never the file
+it came from.
+
+The export can still be opened in a text editor and changed, as any file
+can. The signature is what makes that visible:
+
+- On the first export the app creates a signing key (Ed25519) and keeps the
+  private half in its data directory (`signing.key`, next to
+  `Default.htedoc`). It never goes into a document or an export.
+- Each export carries the public key and a signature over the exact bytes of
+  its content. Changing any of them (a character, a timestamp, a verdict, a
+  media byte, even whitespace) breaks the signature, and the viewer refuses
+  to open the file.
+- Someone could edit an export and re-sign it with a key of their own. The
+  viewer then opens it, but shows *their* key's fingerprint. So the
+  fingerprint is what the reader checks: the viewer's top bar shows
+  `Signature valid · signed by 3CD6-C3F7-…`, and the author's own
+  fingerprint is shown after every export. Share it somewhere the file does
+  not travel (your site, an email) for readers to compare.
+
+A valid signature means the file is unchanged since that key signed it. It
+does not prove the typing was human: the provenance in it is what the
+author's machine recorded. Keep `signing.key` private. Back it up if readers
+should keep recognizing your fingerprint, because a lost key means a new
+fingerprint.
+
 ## Where things live
 
-Everything is local. A document is a directory
-(default `~/Library/Application Support/Human Text Editor/Default.htedoc`;
-on Linux `$XDG_DATA_HOME/Human Text Editor/Default.htedoc`, i.e. under
-`~/.local/share`):
+Everything is local. The library is a folder,
+`~/Library/Application Support/Human Text Editor/` (on Linux
+`$XDG_DATA_HOME/Human Text Editor/`, i.e. under `~/.local/share`):
+
+```
+Default.htedoc/    a document; one directory per document, named after it
+Notes.htedoc/
+Imported/          copies of the exports you opened
+signing.key        this installation's export signing key
+.last-open         the document to reopen at launch
+```
+
+Each document directory holds:
 
 ```
 document.json    blocks, text, styles, each character's record id
@@ -194,6 +263,10 @@ media/video/*/   JPEG frames
 ```
 
 ## Layout
+
+- `resources/` – the bundle's `Info.plist` and the app icon
+  (`AppIcon.icns` for macOS, `icon.png` for Linux and unbundled runs).
+  `scripts/make-icon.sh` redraws both from `scripts/make-icon.swift`.
 
 - `crates/sysevents` – capture at L0–L2 and cross-layer correlation (no UI dependency);
   `src/macos` and `src/linux` are the two platform backends.

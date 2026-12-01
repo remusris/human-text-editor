@@ -39,6 +39,17 @@ impl Store {
     /// Where the document lives when no path is given on the command line:
     /// the user's application-data directory.
     pub fn default_dir() -> PathBuf {
+        Self::app_dir().join("Default.htedoc")
+    }
+
+    /// The key exports are signed with: one per installation, kept next to
+    /// the default document, never inside a document or an export.
+    pub fn signing_key_path() -> PathBuf {
+        Self::app_dir().join("signing.key")
+    }
+
+    /// The application's own data directory.
+    pub fn app_dir() -> PathBuf {
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("."));
@@ -51,7 +62,7 @@ impl Store {
                 .filter(|dir| dir.is_absolute())
                 .unwrap_or_else(|| home.join(".local/share"))
         };
-        data.join("Human Text Editor/Default.htedoc")
+        data.join("Human Text Editor")
     }
 
     pub fn open(dir: impl Into<PathBuf>) -> io::Result<(Store, Loaded)> {
