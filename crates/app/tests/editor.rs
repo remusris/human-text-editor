@@ -1,0 +1,866 @@
+//! Drives the real editor view headlessly: real layout and text shaping,
+//! simulated keys and mouse, and a capture log fed by hand so every
+//! provenance outcome can be produced on demand.
+
+use gpui::{
+    ClipboardItem, Entity, EntityInputHandler, Modifiers, MouseButton, Pixels, Point,
+    TestAppContext, VisualTestContext, point, px,
+};
+use hte_sysevents::correlate::HidLink;
+use hte_sysevents::{AppKeyEvent, CgKeyFields, HidDevice, KeyPhase, clock, keymap};
+use human_text_editor::doc::{Pos, Style};
+use human_text_editor::editor::{self, Editor, Session};
+use human_text_editor::provenance::{InputKind, Trust};
+use human_text_editor::store::Store;
+use std::sync::Arc;
+use std::time::Duration;
+
+fn open_with(
+    cx: &mut TestAppContext,
+    session: Session,
+) -> (Entity<Editor>, &mut VisualTestContext) {
+    cx.update(editor::bind_keys);
+    let (view, cx) = cx.add_window_view(|window, cx| Editor::new(session, window, cx));
+    // Keys only ever reach the active window, and the editor only listens to
+    // the hardware layers while its window is active.
+    cx.update(|window, _| window.activate_window());
+    cx.run_until_parked();
+    (view, cx)
+}
+
+fn open(cx: &mut TestAppContext) -> (Entity<Editor>, &mut VisualTestContext) {
+    open_with(cx, Session::in_memory())
+}
+
+fn p(block: usize, offset: usize) -> Pos {
+    Pos::new(block, offset)
+}
+
+fn blocks(view: &Entity<Editor>, cx: &mut VisualTestContext) -> Vec<String> {
+    view.read_with(cx, |editor, _| {
+        editor.doc().blocks.iter().map(|b| b.text()).collect()
+    })
+}
+
+fn caret(view: &Entity<Editor>, cx: &mut VisualTestContext) -> Pos {
+    view.read_with(cx, |editor, _| {
+        let sel = editor.selection();
+        assert!(
+            sel.is_empty(),
+            "expected a caret, found a selection {sel:?}"
+        );
+        sel.head
+    })
+}
+
+fn styled(view: &Entity<Editor>, cx: &mut VisualTestContext, flag: Style) -> Vec<bool> {
+    view.read_with(cx, |editor, _| {
+        editor.doc().blocks[0]
+            .cells
+            .iter()
+            .map(|c| c.style.contains(flag))
+            .collect()
+    })
+}
+
+fn trust(view: &Entity<Editor>, cx: &mut VisualTestContext, pos: Pos) -> Trust {
+    view.read_with(cx, |editor, _| {
+        editor.trust_at(pos).expect("no character there")
+    })
+}
+
+/// Run the editor's housekeeping now: re-read capture status and resolve
+/// pending records against the capture log.
+fn settle(view: &Entity<Editor>, cx: &mut VisualTestContext) {
+    view.update(cx, |editor, cx| editor.poll(cx));
+    cx.run_until_parked();
+}
+
+fn keycode_for(ch: char) -> u16 {
+    let name = ch.to_ascii_uppercase().to_string();
+    (0..128u16)
+        .find(|code| keymap::keycode_name(*code) == Some(name.as_str()))
+        .unwrap_or_else(|| panic!("no keycode for {ch:?}"))
+}
+
+#[derive(Clone, Copy)]
+enum Source {
+    /// The application saw the key; the lower layers were not observed.
+    AppOnly,
+    /// A keyboard reported it and the event tap saw it.
+    Hardware,
+    /// Posted by another process.
+    Injected(i64),
+}
+
+fn keyboard() -> Arc<HidDevice> {
+    Arc::new(HidDevice {
+        registry_id: 7,
+        vendor_id: 0x05AC,
+        product_id: 0x0343,
+        product: "Test Keyboard".into(),
+        manufacturer: "Acme".into(),
+        transport: "USB".into(),
+        location_id: 1,
+        built_in: false,
+    })
+}
+
+/// Type one character the way the OS delivers it: a key event is being
+/// dispatched (and already in the capture log) while the text arrives.
+fn press(view: &Entity<Editor>, cx: &mut VisualTestContext, ch: char, source: Source) {
+    let t = clock::uptime_ns();
+    let keycode = keycode_for(ch);
+    let cg = CgKeyFields {
+        uptime_ns: t,
+        flags: 0x100,
+        keyboard_type: 40,
+        source_state_id: if matches!(source, Source::Injected(_)) {
+            0
+        } else {
+            1
+        },
+        source_pid: if let Source::Injected(pid) = source {
+            pid
+        } else {
+            0
+        },
+        ..CgKeyFields::default()
+    };
+    view.read_with(cx, |editor, _| {
+        let capture = editor.capture();
+        if matches!(source, Source::Hardware) {
+            let usage = keymap::usage_for_keycode(keycode).unwrap();
+            capture
+                .log()
+                .record_hid(t, keymap::USAGE_PAGE_KEYBOARD, usage, true, keyboard());
+            capture
+                .log()
+                .record_tap(KeyPhase::Down, keycode, cg.clone());
+        }
+        capture.set_current_for_test(Some(AppKeyEvent {
+            seq: 0,
+            phase: KeyPhase::Down,
+            keycode,
+            uptime_ns: t,
+            modifier_flags: 0x100,
+            characters: Some(ch.to_string()),
+            characters_ignoring_modifiers: Some(ch.to_string()),
+            is_repeat: false,
+            window_number: 1,
+            cg: Some(cg),
+        }));
+    });
+    cx.simulate_keystrokes(&ch.to_string());
+    // Dispatch of that key event is over.
+    view.read_with(cx, |editor, _| {
+        editor.capture().set_current_for_test(None);
+    });
+}
+
+fn click_at(cx: &mut VisualTestContext, at: Point<Pixels>) {
+    cx.simulate_mouse_move(at, None, Modifiers::none());
+    cx.simulate_click(at, Modifiers::none());
+    cx.run_until_parked();
+}
+
+fn click(cx: &mut VisualTestContext, selector: &'static str) {
+    let bounds = cx
+        .debug_bounds(selector)
+        .unwrap_or_else(|| panic!("{selector:?} was not rendered"));
+    click_at(cx, bounds.center());
+}
+
+/// A point inside the glyph that follows caret position `pos`.
+fn glyph_point(
+    view: &Entity<Editor>,
+    cx: &mut VisualTestContext,
+    pos: Pos,
+    dx: f32,
+) -> Point<Pixels> {
+    cx.run_until_parked();
+    let (top, line_height) = view
+        .read_with(cx, |editor, _| editor.caret_point(pos))
+        .unwrap_or_else(|| panic!("{pos:?} has no layout"));
+    point(top.x + px(dx), top.y + line_height / 2.)
+}
+
+// ---- editing ---------------------------------------------------------------
+
+#[gpui::test]
+fn typing_enter_and_backspace_shape_the_blocks(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("hello");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("world");
+    assert_eq!(blocks(&view, cx), ["hello", "world"]);
+    assert_eq!(caret(&view, cx), p(1, 5));
+
+    // Enter in the middle splits; backspace at a block start merges.
+    view.update(cx, |editor, cx| editor.set_selection(p(1, 2), p(1, 2), cx));
+    cx.simulate_keystrokes("enter");
+    assert_eq!(blocks(&view, cx), ["hello", "wo", "rld"]);
+    assert_eq!(caret(&view, cx), p(2, 0));
+    cx.simulate_keystrokes("backspace");
+    assert_eq!(blocks(&view, cx), ["hello", "world"]);
+    assert_eq!(caret(&view, cx), p(1, 2));
+
+    cx.simulate_keystrokes("backspace backspace backspace");
+    assert_eq!(blocks(&view, cx), ["hellorld"]);
+    cx.simulate_keystrokes("delete");
+    assert_eq!(blocks(&view, cx), ["hellold"]);
+
+    // Shift-enter is a line break inside the block, not a new block.
+    cx.simulate_keystrokes("shift-enter");
+    assert_eq!(blocks(&view, cx), ["hello\nld"]);
+}
+
+#[gpui::test]
+fn typing_over_a_selection_spanning_blocks_replaces_it(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("one");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("two");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("three");
+    view.update(cx, |editor, cx| editor.set_selection(p(0, 1), p(2, 3), cx));
+    cx.simulate_input("X");
+    assert_eq!(blocks(&view, cx), ["oXee"]);
+    assert_eq!(caret(&view, cx), p(0, 2));
+
+    cx.simulate_keystrokes("cmd-a backspace");
+    assert_eq!(blocks(&view, cx), [""]);
+}
+
+#[gpui::test]
+fn keyboard_navigation_and_selection(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("hello");
+    cx.simulate_keystrokes("space");
+    cx.simulate_input("big");
+    cx.simulate_keystrokes("space");
+    cx.simulate_input("world");
+    assert_eq!(blocks(&view, cx), ["hello big world"]);
+
+    cx.simulate_keystrokes("alt-left");
+    assert_eq!(caret(&view, cx), p(0, 10));
+    cx.simulate_keystrokes("cmd-left");
+    assert_eq!(caret(&view, cx), p(0, 0));
+    cx.simulate_keystrokes("cmd-right");
+    assert_eq!(caret(&view, cx), p(0, 15));
+    cx.simulate_keystrokes("left left");
+    assert_eq!(caret(&view, cx), p(0, 13));
+
+    cx.simulate_keystrokes("alt-shift-left");
+    view.read_with(cx, |editor, _| assert_eq!(editor.selected_text(), "wor"));
+    // A plain arrow collapses the selection to that side without moving on.
+    cx.simulate_keystrokes("left");
+    assert_eq!(caret(&view, cx), p(0, 10));
+
+    cx.simulate_keystrokes("alt-backspace");
+    assert_eq!(blocks(&view, cx), ["hello world"]);
+}
+
+#[gpui::test]
+fn up_and_down_move_between_blocks_keeping_the_column(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("abcdefgh");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("ab");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("abcdefgh");
+    view.update(cx, |editor, cx| editor.set_selection(p(0, 6), p(0, 6), cx));
+    cx.run_until_parked();
+
+    cx.simulate_keystrokes("down");
+    assert_eq!(
+        caret(&view, cx),
+        p(1, 2),
+        "short line: caret clamps to its end"
+    );
+    cx.simulate_keystrokes("down");
+    assert_eq!(
+        caret(&view, cx),
+        p(2, 6),
+        "the original column is remembered"
+    );
+    cx.simulate_keystrokes("up up");
+    assert_eq!(caret(&view, cx), p(0, 6));
+    cx.simulate_keystrokes("up");
+    assert_eq!(
+        caret(&view, cx),
+        p(0, 0),
+        "up on the first line goes to its start"
+    );
+    cx.simulate_keystrokes("cmd-down");
+    assert_eq!(caret(&view, cx), p(2, 8));
+    cx.simulate_keystrokes("shift-up");
+    view.read_with(cx, |editor, _| {
+        assert_eq!(editor.selected_text(), "\nabcdefgh")
+    });
+}
+
+#[gpui::test]
+fn formatting_shortcuts_toggle_styles(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("hello");
+    cx.simulate_keystrokes("shift-left shift-left shift-left cmd-b");
+    assert_eq!(
+        styled(&view, cx, Style::BOLD),
+        [false, false, true, true, true]
+    );
+    view.read_with(cx, |editor, _| assert!(editor.style_active(Style::BOLD)));
+
+    // Styles combine, and toggling a fully-styled selection removes the style.
+    cx.simulate_keystrokes("cmd-i cmd-u cmd-shift-x cmd-b");
+    assert_eq!(styled(&view, cx, Style::BOLD), [false; 5]);
+    assert_eq!(
+        styled(&view, cx, Style::ITALIC),
+        [false, false, true, true, true]
+    );
+    assert_eq!(
+        styled(&view, cx, Style::UNDERLINE),
+        [false, false, true, true, true]
+    );
+    assert_eq!(
+        styled(&view, cx, Style::STRIKE),
+        [false, false, true, true, true]
+    );
+
+    // A partly bold selection becomes fully bold.
+    view.update(cx, |editor, cx| {
+        editor.set_selection(p(0, 3), p(0, 5), cx);
+        editor.toggle_style(Style::BOLD, cx);
+        editor.set_selection(p(0, 0), p(0, 5), cx);
+        editor.toggle_style(Style::BOLD, cx);
+    });
+    assert_eq!(styled(&view, cx, Style::BOLD), [true; 5]);
+}
+
+#[gpui::test]
+fn formatting_with_no_selection_applies_to_what_is_typed_next(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("ab");
+    cx.simulate_keystrokes("cmd-b");
+    cx.simulate_input("cd");
+    cx.simulate_keystrokes("cmd-b");
+    cx.simulate_input("e");
+    assert_eq!(
+        styled(&view, cx, Style::BOLD),
+        [false, false, true, true, false]
+    );
+
+    // Typing after bold text continues it.
+    view.update(cx, |editor, cx| editor.set_selection(p(0, 4), p(0, 4), cx));
+    cx.simulate_input("x");
+    assert_eq!(blocks(&view, cx), ["abcdxe"]);
+    assert_eq!(
+        styled(&view, cx, Style::BOLD),
+        [false, false, true, true, true, false]
+    );
+}
+
+#[gpui::test]
+fn undo_and_redo_restore_text_and_provenance(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    press(&view, cx, 'a', Source::AppOnly);
+    cx.simulate_keystrokes("enter");
+    press(&view, cx, 'b', Source::AppOnly);
+    let origin_of_a = view.read_with(cx, |e, _| e.doc().blocks[0].cells[0].origin);
+    assert_ne!(origin_of_a, 0);
+
+    cx.simulate_keystrokes("cmd-a backspace");
+    assert_eq!(blocks(&view, cx), [""]);
+    cx.simulate_keystrokes("cmd-z");
+    assert_eq!(blocks(&view, cx), ["a", "b"]);
+    // The restored character is the same character, with the same record.
+    assert_eq!(
+        view.read_with(cx, |e, _| e.doc().blocks[0].cells[0].origin),
+        origin_of_a
+    );
+
+    cx.simulate_keystrokes("cmd-z cmd-z");
+    assert_eq!(blocks(&view, cx), ["a"]);
+    cx.simulate_keystrokes("cmd-shift-z");
+    assert_eq!(blocks(&view, cx), ["a", ""]);
+    cx.simulate_keystrokes("cmd-shift-z cmd-shift-z cmd-shift-z");
+    assert_eq!(blocks(&view, cx), [""]);
+}
+
+#[gpui::test]
+fn copy_cut_and_paste(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("hello");
+    cx.simulate_keystrokes("shift-left shift-left cmd-x");
+    assert_eq!(blocks(&view, cx), ["hel"]);
+    assert_eq!(
+        cx.read_from_clipboard()
+            .and_then(|item| item.text())
+            .as_deref(),
+        Some("lo")
+    );
+
+    cx.simulate_keystrokes("cmd-left cmd-v");
+    assert_eq!(blocks(&view, cx), ["lohel"]);
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::Pasted);
+    assert_eq!(trust(&view, cx, p(0, 1)), Trust::Pasted);
+    assert_eq!(trust(&view, cx, p(0, 2)), Trust::NoKeyEvent);
+
+    // A multi-line paste makes a block per line, all sharing one record.
+    cx.write_to_clipboard(ClipboardItem::new_string("A\r\nB\nC".into()));
+    view.update(cx, |editor, cx| editor.set_selection(p(0, 2), p(0, 2), cx));
+    cx.simulate_keystrokes("cmd-v");
+    assert_eq!(blocks(&view, cx), ["loA", "B", "Chel"]);
+    assert_eq!(caret(&view, cx), p(2, 1));
+    view.read_with(cx, |editor, _| {
+        let record = editor.record_at(p(1, 0)).unwrap();
+        assert_eq!(record.kind, InputKind::Paste);
+        assert_eq!(record.text, "A\r\nB\nC");
+        assert_eq!(editor.record_at(p(2, 0)).unwrap().id, record.id);
+        assert_eq!(editor.record_at(p(0, 2)).unwrap().id, record.id);
+    });
+}
+
+// ---- provenance ------------------------------------------------------------
+
+#[gpui::test]
+fn text_arriving_without_a_key_press_is_flagged(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    // No key event is being dispatched: this is what dictation, the emoji
+    // picker or another program inserting text looks like.
+    cx.simulate_input("hi");
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::NoKeyEvent);
+    view.read_with(cx, |editor, _| {
+        let record = editor.record_at(p(0, 1)).unwrap();
+        assert_eq!(record.kind, InputKind::NoKeyEvent);
+        assert!(record.chain.is_none());
+        assert_eq!(record.text, "i");
+    });
+}
+
+#[gpui::test]
+fn every_typed_character_points_at_its_own_key_press(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    press(&view, cx, 'h', Source::AppOnly);
+    press(&view, cx, 'i', Source::AppOnly);
+    assert_eq!(blocks(&view, cx), ["hi"]);
+
+    view.read_with(cx, |editor, _| {
+        let h = editor.record_at(p(0, 0)).unwrap();
+        let i = editor.record_at(p(0, 1)).unwrap();
+        assert_ne!(h.id, i.id);
+        for (record, ch) in [(h, 'h'), (i, 'i')] {
+            assert_eq!(record.kind, InputKind::Key);
+            assert_eq!(record.action, "insert");
+            assert_eq!(record.text, ch.to_string());
+            let chain = record.chain.as_ref().expect("a key record has a chain");
+            assert_eq!(chain.app_down.keycode, keycode_for(ch));
+            // Layer 3: what the toolkit made of the same key press.
+            assert_eq!(record.gpui.as_ref().unwrap().keystroke, ch.to_string());
+        }
+        // Two key presses, two ledger entries: nothing was created for the
+        // insertions on top of the ones made when the keys were dispatched.
+        assert_eq!(editor.ledger().len(), 2);
+    });
+
+    // Nobody was watching the hardware layer, so that is all that can be said.
+    settle(&view, cx);
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::Unverified);
+    assert_eq!(trust(&view, cx, p(0, 1)), Trust::Unverified);
+}
+
+#[gpui::test]
+fn a_key_press_seen_at_every_layer_is_hardware(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    view.read_with(cx, |editor, _| {
+        editor.capture().set_layers_for_test(true, true)
+    });
+    settle(&view, cx); // the editor notices the layers are running
+    view.read_with(cx, |editor, _| assert!(editor.hardware_verified()));
+
+    press(&view, cx, 'a', Source::Hardware);
+    settle(&view, cx);
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::Hardware);
+    view.read_with(cx, |editor, _| {
+        let record = editor.record_at(p(0, 0)).unwrap();
+        let chain = record.chain.as_ref().unwrap();
+        assert_eq!(chain.hid_link, Some(HidLink::Exact));
+        assert_eq!(
+            chain.hid_down.as_ref().unwrap().device.product,
+            "Test Keyboard"
+        );
+        assert_eq!(chain.tap_down.as_ref().unwrap().keycode, keycode_for('a'));
+        assert_eq!(chain.app_down.keycode, keycode_for('a'));
+        assert!(record.reasons[0].contains("Test Keyboard"));
+    });
+}
+
+#[gpui::test]
+fn a_key_event_with_no_keyboard_behind_it_is_synthetic(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    view.read_with(cx, |editor, _| {
+        editor.capture().set_layers_for_test(true, true)
+    });
+    settle(&view, cx);
+
+    // Carries the marks of an injected event.
+    press(&view, cx, 'a', Source::Injected(4242));
+    // Looks clean at the application layer, but no device reported it.
+    press(&view, cx, 'b', Source::AppOnly);
+    // A real one, for contrast.
+    press(&view, cx, 'c', Source::Hardware);
+    settle(&view, cx);
+    // The missing device report is only conclusive once the hardware layer
+    // has had time to deliver it (real time: the capture clock is the OS's).
+    assert_eq!(trust(&view, cx, p(0, 1)), Trust::Pending);
+    std::thread::sleep(Duration::from_millis(450));
+    settle(&view, cx);
+
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::Synthetic);
+    assert_eq!(trust(&view, cx, p(0, 1)), Trust::Synthetic);
+    assert_eq!(trust(&view, cx, p(0, 2)), Trust::Hardware);
+    view.read_with(cx, |editor, _| {
+        assert!(editor.record_at(p(0, 0)).unwrap().reasons[0].contains("4242"));
+        assert!(editor.record_at(p(0, 1)).unwrap().reasons[0].contains("No keyboard"));
+    });
+}
+
+#[gpui::test]
+fn editing_commands_are_recorded_against_their_key_press(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    press(&view, cx, 'a', Source::AppOnly);
+
+    // Backspace, as a dispatched key event.
+    let t = clock::uptime_ns();
+    view.read_with(cx, |editor, _| {
+        editor.capture().set_current_for_test(Some(AppKeyEvent {
+            seq: 0,
+            phase: KeyPhase::Down,
+            keycode: 0x33,
+            uptime_ns: t,
+            modifier_flags: 0,
+            characters: Some("\u{7f}".into()),
+            characters_ignoring_modifiers: Some("\u{7f}".into()),
+            is_repeat: false,
+            window_number: 1,
+            cg: None,
+        }));
+    });
+    cx.simulate_keystrokes("backspace");
+    assert_eq!(blocks(&view, cx), [""]);
+    view.read_with(cx, |editor, _| {
+        assert_eq!(editor.ledger().len(), 2);
+        let record = editor.ledger().get(2).unwrap();
+        assert_eq!(record.action, "backspace");
+        assert_eq!(record.text, "");
+        assert_eq!(record.gpui.as_ref().unwrap().keystroke, "backspace");
+        assert_eq!(record.chain.as_ref().unwrap().app_down.keycode, 0x33);
+    });
+}
+
+#[gpui::test]
+fn input_method_composition_replaces_marked_text(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("x");
+    view.update_in(cx, |editor, window, cx| {
+        editor.replace_and_mark_text_in_range(None, "n", Some(1..1), window, cx);
+        assert_eq!(editor.marked_text_range(window, cx), Some(1..2));
+        editor.replace_and_mark_text_in_range(None, "ni", Some(2..2), window, cx);
+        assert_eq!(editor.marked_text_range(window, cx), Some(1..3));
+        assert_eq!(editor.text(), "xni");
+        // Committing replaces the composition.
+        editor.replace_text_in_range(None, "你", window, cx);
+        assert_eq!(editor.marked_text_range(window, cx), None);
+        assert_eq!(editor.text(), "x你");
+    });
+    assert_eq!(caret(&view, cx), p(0, 2));
+
+    // UTF-16 offsets: the emoji is two code units.
+    view.update_in(cx, |editor, window, cx| {
+        editor.replace_text_in_range(None, "😀!", window, cx);
+        let selection = editor.selected_text_range(false, window, cx).unwrap();
+        assert_eq!(selection.range, 5..5);
+        let mut adjusted = None;
+        assert_eq!(
+            editor
+                .text_for_range(2..4, &mut adjusted, window, cx)
+                .as_deref(),
+            Some("😀")
+        );
+        editor.replace_text_in_range(Some(2..4), "?", window, cx);
+        assert_eq!(editor.text(), "x你?!");
+    });
+}
+
+// ---- mouse, toolbar, inspector -----------------------------------------------
+
+#[gpui::test]
+fn click_places_the_caret_and_drag_selects(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("hello");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("world");
+
+    // Left part of the third glyph: caret goes before it.
+    let at = glyph_point(&view, cx, p(0, 2), 1.5);
+    click_at(cx, at);
+    assert_eq!(caret(&view, cx), p(0, 2));
+
+    // Drag from there into the second block.
+    let to = glyph_point(&view, cx, p(1, 3), 0.5);
+    cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+    assert!(
+        cx.debug_bounds("selection-toolbar").is_none(),
+        "no toolbar while still dragging"
+    );
+    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    view.read_with(cx, |editor, _| {
+        assert_eq!(editor.selected_text(), "llo\nwor")
+    });
+    assert!(cx.debug_bounds("selection-toolbar").is_some());
+
+    // Double-click selects the word.
+    let at = glyph_point(&view, cx, p(1, 2), 1.5);
+    cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+    cx.simulate_event(gpui::MouseDownEvent {
+        position: at,
+        modifiers: Modifiers::none(),
+        button: MouseButton::Left,
+        click_count: 2,
+        first_mouse: false,
+    });
+    cx.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    view.read_with(cx, |editor, _| assert_eq!(editor.selected_text(), "world"));
+}
+
+#[gpui::test]
+fn floating_toolbar_formats_the_selection_and_opens_the_inspector(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    press(&view, cx, 'a', Source::AppOnly);
+    cx.simulate_input("bc");
+    assert!(cx.debug_bounds("selection-toolbar").is_none());
+
+    cx.simulate_keystrokes("shift-left shift-left shift-left");
+    cx.run_until_parked();
+    let toolbar = cx
+        .debug_bounds("selection-toolbar")
+        .expect("toolbar appears over a selection");
+    let (start, _) = view
+        .read_with(cx, |editor, _| editor.caret_point(p(0, 0)))
+        .unwrap();
+    assert!(
+        toolbar.bottom() <= start.y,
+        "the toolbar floats above the selected text"
+    );
+    click(cx, "tb-bold");
+    assert_eq!(styled(&view, cx, Style::BOLD), [true, true, true]);
+    click(cx, "tb-strike");
+    assert_eq!(styled(&view, cx, Style::STRIKE), [true, true, true]);
+    click(cx, "tb-bold");
+    assert_eq!(styled(&view, cx, Style::BOLD), [false, false, false]);
+    // Using the toolbar leaves the selection alone.
+    view.read_with(cx, |editor, _| assert_eq!(editor.selected_text(), "abc"));
+    assert!(cx.debug_bounds("inspector").is_none());
+    click(cx, "tb-inspect");
+    assert!(view.read_with(cx, |editor, _| editor.inspector_is_open()));
+    assert!(cx.debug_bounds("inspector").is_some());
+    // One chip per selected character; clicking one shows that character.
+    for chip in ["chip-0", "chip-1", "chip-2"] {
+        assert!(cx.debug_bounds(chip).is_some(), "{chip} missing");
+    }
+    assert!(cx.debug_bounds("chip-3").is_none());
+    click(cx, "chip-1");
+    view.read_with(cx, |editor, _| assert_eq!(editor.selected_text(), "abc"));
+
+    click(cx, "inspector-close");
+    assert!(!view.read_with(cx, |editor, _| editor.inspector_is_open()));
+}
+
+#[gpui::test]
+fn inspector_follows_a_clicked_character(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    press(&view, cx, 'a', Source::AppOnly);
+    cx.write_to_clipboard(ClipboardItem::new_string("ZZ".into()));
+    cx.simulate_keystrokes("cmd-v cmd-shift-i");
+    assert!(cx.debug_bounds("inspector").is_some());
+    // The record offers its raw form.
+    assert!(cx.debug_bounds("copy-json").is_some());
+
+    // Click the typed 'a', then copy its record.
+    let at = glyph_point(&view, cx, p(0, 0), 2.0);
+    click_at(cx, at);
+    click(cx, "copy-json");
+    let json = cx
+        .read_from_clipboard()
+        .and_then(|item| item.text())
+        .unwrap();
+    assert!(json.contains("\"kind\": \"Key\""), "{json}");
+    assert!(json.contains("\"text\": \"a\""), "{json}");
+
+    // Click a pasted character: a different record.
+    let at = glyph_point(&view, cx, p(0, 2), 2.0);
+    click_at(cx, at);
+    click(cx, "copy-json");
+    let json = cx
+        .read_from_clipboard()
+        .and_then(|item| item.text())
+        .unwrap();
+    assert!(json.contains("\"kind\": \"Paste\""), "{json}");
+}
+
+#[gpui::test]
+fn dragging_a_block_by_its_handle_reorders(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    cx.simulate_input("first");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("second");
+    cx.simulate_keystrokes("enter");
+    cx.simulate_input("third");
+    cx.run_until_parked();
+
+    // The handle only shows while its row is hovered.
+    let row = cx.debug_bounds("block-0").unwrap();
+    cx.simulate_mouse_move(row.center(), None, Modifiers::none());
+    cx.run_until_parked();
+    let handle = cx
+        .debug_bounds("handle-0")
+        .expect("handle appears on hover")
+        .center();
+
+    // Drag the first block below the last one.
+    let last = cx.debug_bounds("block-2").unwrap();
+    let target = point(handle.x, last.bottom() - px(2.));
+    cx.simulate_mouse_down(handle, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(
+        point(handle.x, handle.y + px(12.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    cx.simulate_mouse_move(
+        point(handle.x, last.center().y),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_up(target, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(blocks(&view, cx), ["second", "third", "first"]);
+    // The caret was at the end of "third" and stays with that block.
+    assert_eq!(caret(&view, cx), p(1, 5));
+
+    // Grabbing the handle did not move the caret or select anything.
+    cx.simulate_keystrokes("cmd-z");
+    assert_eq!(blocks(&view, cx), ["first", "second", "third"]);
+    assert_eq!(caret(&view, cx), p(2, 5));
+}
+
+#[gpui::test]
+fn hardware_layers_are_ignored_while_the_window_is_inactive(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    view.read_with(cx, |editor, _| {
+        editor.capture().set_layers_for_test(true, true);
+        assert!(editor.capture().is_listening());
+    });
+    cx.deactivate_window();
+    cx.run_until_parked();
+
+    // A key pressed in some other application while we are in the background.
+    view.read_with(cx, |editor, _| {
+        let capture = editor.capture();
+        assert!(!capture.is_listening());
+        capture.log().record_hid(
+            clock::uptime_ns(),
+            keymap::USAGE_PAGE_KEYBOARD,
+            0x04,
+            true,
+            keyboard(),
+        );
+        capture
+            .log()
+            .record_tap(KeyPhase::Down, 0, CgKeyFields::default());
+        capture
+            .log()
+            .read(|log| assert!(log.hid.is_empty() && log.tap.is_empty()));
+    });
+
+    cx.update(|window, _| window.activate_window());
+    cx.run_until_parked();
+    settle(&view, cx);
+    press(&view, cx, 'a', Source::Hardware);
+    settle(&view, cx);
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::Hardware);
+}
+
+// ---- persistence -------------------------------------------------------------
+
+#[gpui::test]
+fn document_and_ledger_survive_a_restart(cx: &mut TestAppContext) {
+    let dir = std::env::temp_dir().join(format!(
+        "hte-editor-test-{}-{}",
+        std::process::id(),
+        clock::uptime_ns()
+    ));
+    let session = |dir: &std::path::Path| {
+        let (store, loaded) = Store::open(dir).unwrap();
+        Session {
+            store: Some(store),
+            loaded,
+            ..Session::in_memory()
+        }
+    };
+
+    {
+        let (view, cx) = open_with(cx, session(&dir));
+        press(&view, cx, 'a', Source::AppOnly);
+        cx.simulate_keystrokes("cmd-b");
+        press(&view, cx, 'b', Source::Injected(99));
+        cx.simulate_keystrokes("enter");
+        cx.write_to_clipboard(ClipboardItem::new_string("pasted".into()));
+        cx.simulate_keystrokes("cmd-v");
+        settle(&view, cx);
+        view.update(cx, |editor, _| editor.flush_to_disk());
+    }
+    assert!(dir.join("document.json").exists());
+    assert!(dir.join("ledger.jsonl").exists());
+
+    let (view, cx) = open_with(cx, session(&dir));
+    assert_eq!(blocks(&view, cx), ["ab", "pasted"]);
+    assert_eq!(styled(&view, cx, Style::BOLD), [false, true]);
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::Unverified);
+    assert_eq!(trust(&view, cx, p(0, 1)), Trust::Synthetic);
+    assert_eq!(trust(&view, cx, p(1, 0)), Trust::Pasted);
+    view.read_with(cx, |editor, _| {
+        let record = editor.record_at(p(0, 1)).unwrap();
+        assert_eq!(record.text, "b");
+        assert!(record.reasons[0].contains("99"));
+        assert_eq!(
+            record.chain.as_ref().unwrap().app_down.keycode,
+            keycode_for('b')
+        );
+    });
+
+    // New input after reloading gets fresh record ids.
+    let before = view.read_with(cx, |editor, _| editor.ledger().len());
+    press(&view, cx, 'c', Source::AppOnly);
+    view.read_with(cx, |editor, _| {
+        assert_eq!(editor.ledger().len(), before + 1);
+        let c = editor.record_at(p(1, 6)).unwrap();
+        assert_eq!(c.text, "c");
+        assert!(
+            editor
+                .doc()
+                .blocks
+                .iter()
+                .flat_map(|b| &b.cells)
+                .filter(|cell| cell.origin == c.id)
+                .count()
+                == 1
+        );
+    });
+    drop(view);
+    std::fs::remove_dir_all(&dir).ok();
+}

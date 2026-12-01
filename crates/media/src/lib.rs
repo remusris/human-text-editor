@@ -1,0 +1,185 @@
+//! Audio/video evidence for keystrokes.
+//!
+//! While a capture device is enabled it runs continuously into a ring buffer
+//! holding the last [`Config::pre_roll`] (1 s) of media. Nothing is kept until
+//! a key is pressed. The first keystroke opens a *segment* that starts with
+//! that pre-roll; every further keystroke pushes the segment's end out to
+//! [`Config::debounce`] (250 ms) after it. When 250 ms pass with no keystroke
+//! the segment is closed and written to disk, and the next keystroke opens a
+//! new one (with its own pre-roll, which may overlap the previous segment).
+//!
+//! Each keystroke gets a [`ClipRef`]: which segment it is in and how far into
+//! it, so the exact moment of the key press can be found again.
+//!
+//! All timestamps are nanoseconds of system uptime (`CLOCK_UPTIME_RAW`, i.e.
+//! `mach_absolute_time`), the same clock the keystroke events use.
+//!
+//! # Using it
+//!
+//! ```no_run
+//! use hte_media::{Config, Recorder};
+//! let recorder = Recorder::new("/path/to/document/media", Config::default());
+//! recorder.set_audio(true); // returns at once; watch `status()`
+//! // on every key press, with the key event's own timestamp:
+//! let media = recorder.keystroke(hte_media::clock::uptime_ns());
+//! // every so often (a UI tick): pick up segments that have been written
+//! for segment in recorder.take_finished() { /* store it next to the keystrokes */ }
+//! // before quitting:
+//! recorder.flush();
+//! ```
+//!
+//! [`Recorder`] is `Send + Sync` and never blocks the caller except in
+//! [`Recorder::flush`] and on drop. Devices run on their own threads; a
+//! device that is waiting on a permission prompt just stays
+//! [`CaptureState::Starting`].
+//!
+//! # Permissions
+//!
+//! macOS only prompts for the microphone/camera if the *responsible* process
+//! has `NSMicrophoneUsageDescription` / `NSCameraUsageDescription` in its
+//! Info.plist, and kills a process that asks without them. The recorder
+//! therefore refuses to ask (the device goes to [`CaptureState::Failed`])
+//! when the running executable has no such string, either in its bundle or
+//! in an embedded `__TEXT,__info_plist` section (see this crate's `build.rs`
+//! for how the examples embed one). [`permission`] reports the current state
+//! without prompting.
+//!
+//! # Layout
+//!
+//! * [`segmenter`] is the pre-roll/debounce state machine: pure, generic over
+//!   timestamped chunks, shared by audio buffers and video frames.
+//! * `audio` (cpal) and `video` (AVFoundation) each run a device on a worker
+//!   thread and feed chunks to a segmenter.
+//! * `writer` is a background thread that turns closed segments into files.
+//! * [`Recorder`] ties them together; [`play_audio`] plays a slice back.
+
+pub mod clock;
+pub mod segmenter;
+
+mod audio;
+mod permission;
+mod playback;
+mod recorder;
+mod shared;
+mod video;
+mod wav;
+mod writer;
+
+pub use permission::{Auth as Permission, status as permission};
+pub use playback::{Playback, play_audio};
+pub use recorder::Recorder;
+
+#[cfg(not(target_os = "macos"))]
+compile_error!("hte-media only implements macOS capture (CoreAudio via cpal, AVFoundation)");
+
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::time::Duration;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MediaKind {
+    Audio,
+    Video,
+}
+
+/// Where one keystroke sits inside an evidence segment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ClipRef {
+    /// [`Segment::id`]. Ids are unique per [`MediaKind`], not across kinds.
+    pub segment: u64,
+    /// Milliseconds from the start of the segment to the key press.
+    pub offset_ms: u32,
+}
+
+/// The media evidence for one keystroke. A field is `None` when that kind of
+/// capture was off (or not delivering data) at the time.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeystrokeMedia {
+    pub audio: Option<ClipRef>,
+    pub video: Option<ClipRef>,
+}
+
+/// A finished segment, already written to disk.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Segment {
+    pub id: u64,
+    pub kind: MediaKind,
+    /// Uptime of the first sample/frame (keystroke time minus pre-roll).
+    pub start_uptime_ns: u64,
+    /// Wall-clock time of the first sample/frame, unix milliseconds.
+    pub start_unix_ms: u64,
+    pub duration_ms: u32,
+    /// Offsets of every keystroke that fell in this segment, ascending.
+    pub keystroke_offsets_ms: Vec<u32>,
+    /// Relative to the recorder's root directory.
+    /// Audio: a WAV file, `audio/000012.wav`. Video: a directory of JPEG
+    /// frames, `video/000012`.
+    pub path: PathBuf,
+    pub audio: Option<AudioInfo>,
+    pub video: Option<VideoInfo>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AudioInfo {
+    pub sample_rate: u32,
+    pub channels: u16,
+    /// Peak amplitude (0.0..=1.0) per 10 ms window, for drawing a waveform
+    /// without opening the file.
+    pub peaks: Vec<f32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct VideoInfo {
+    pub width: u32,
+    pub height: u32,
+    pub frames: Vec<FrameInfo>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FrameInfo {
+    /// Milliseconds from the start of the segment.
+    pub offset_ms: u32,
+    /// File name inside the segment directory, e.g. `0007.jpg`.
+    pub file: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CaptureState {
+    Off,
+    /// Waiting for permission or for the device to deliver its first data.
+    Starting,
+    On,
+    /// Could not start (permission denied, no device, ...), human-readable.
+    Failed(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MediaStatus {
+    pub audio: CaptureState,
+    pub video: CaptureState,
+    pub audio_device: Option<String>,
+    pub video_device: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    /// Media kept from before the first keystroke of a segment.
+    pub pre_roll: Duration,
+    /// Quiet time after the last keystroke before the segment is closed.
+    pub debounce: Duration,
+    /// Ids for new segments start here (per kind), so a new session does not
+    /// collide with segments already on disk.
+    pub first_audio_segment: u64,
+    pub first_video_segment: u64,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            pre_roll: Duration::from_millis(1000),
+            debounce: Duration::from_millis(250),
+            first_audio_segment: 1,
+            first_video_segment: 1,
+        }
+    }
+}

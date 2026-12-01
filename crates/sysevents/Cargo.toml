@@ -1,0 +1,33 @@
+[package]
+name = "hte-sysevents"
+description = "Keystroke capture at every layer of the macOS input stack, and correlation between layers."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+libc.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std", "NSString", "NSDate", "NSRunLoop",
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std", "block2", "objc2-core-graphics", "NSApplication", "NSEvent", "NSResponder",
+] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = [
+    "std", "objc2", "CFArray", "CFDictionary", "CFNumber", "CFString", "CFRunLoop",
+    "CFMachPort", "CFDate",
+] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = [
+    "std", "objc2", "CGEvent", "CGEventTypes", "CGEventSource", "CGRemoteOperation",
+] }
+objc2-io-kit = { version = "0.3", default-features = false, features = [
+    "std", "libc", "hid", "hidsystem",
+] }
+
+[dev-dependencies]
+serde_json.workspace = true

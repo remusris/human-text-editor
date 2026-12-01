@@ -1,0 +1,29 @@
+[package]
+name = "human-text-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[lib]
+name = "human_text_editor"
+path = "src/lib.rs"
+
+[[bin]]
+name = "human-text-editor"
+path = "src/main.rs"
+
+[dependencies]
+# `runtime_shaders` compiles Metal shaders at startup, so full Xcode isn't required.
+gpui = { version = "0.2.2", features = ["runtime_shaders"] }
+hte-sysevents = { path = "../sysevents" }
+hte-media = { path = "../media" }
+serde.workspace = true
+serde_json.workspace = true
+unicode-segmentation = "1"
+libc.workspace = true
+# Decoding recorded video frames for the inspector.
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+
+[dev-dependencies]
+gpui = { version = "0.2.2", features = ["runtime_shaders", "test-support"] }
