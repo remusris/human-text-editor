@@ -1,0 +1,761 @@
+{
+  "engine": "chromium",
+  "version": "159.0.8154.6",
+  "survey": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "apis": {
+      "navigator.hid (WebHID)": true,
+      "navigator.usb (WebUSB)": true,
+      "navigator.bluetooth (Web Bluetooth)": true,
+      "navigator.serial (Web Serial)": true,
+      "navigator.keyboard (Keyboard API: layout map, lock)": true,
+      "EditContext": true,
+      "UIEvent.sourceCapabilities": true,
+      "pointerrawupdate (raw pointer events)": true,
+      "rawkeydown / any raw keyboard event": false
+    },
+    "keyboardEvent": {
+      "KeyboardEvent": [
+        "altKey",
+        "charCode",
+        "code",
+        "ctrlKey",
+        "isComposing",
+        "key",
+        "keyCode",
+        "location",
+        "metaKey",
+        "repeat",
+        "shiftKey"
+      ],
+      "UIEvent": [
+        "detail",
+        "pseudoTarget",
+        "sourceCapabilities",
+        "view",
+        "which"
+      ],
+      "Event": [
+        "bubbles",
+        "cancelBubble",
+        "cancelable",
+        "composed",
+        "currentTarget",
+        "defaultPrevented",
+        "eventPhase",
+        "returnValue",
+        "srcElement",
+        "target",
+        "timeStamp",
+        "type"
+      ]
+    },
+    "inputEvent": [
+      "data",
+      "dataTransfer",
+      "inputType",
+      "isComposing"
+    ],
+    "inputDeviceCapabilities": [
+      "firesTouchEvents"
+    ],
+    "crossOriginIsolated": false
+  },
+  "scenarios": [
+    {
+      "name": "automation types \"hello\" (driver key events)",
+      "expect": "unverified",
+      "ok": true,
+      "error": null,
+      "text": "hello",
+      "runs": [
+        "unverified:\"hello\""
+      ],
+      "trust": "unverified",
+      "records": [
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "h",
+          "key": "h",
+          "reasons": [
+            "A trusted keydown for \"h\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "e",
+          "key": "e",
+          "reasons": [
+            "A trusted keydown for \"e\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "l",
+          "key": "l",
+          "reasons": [
+            "A trusted keydown for \"l\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "l",
+          "key": "l",
+          "reasons": [
+            "A trusted keydown for \"l\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "o",
+          "key": "o",
+          "reasons": [
+            "A trusted keydown for \"o\" came immediately before this input"
+          ]
+        }
+      ],
+      "events": [
+        "keydown trusted key=\"h\" code=KeyH sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"h\" code=KeyH sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"h\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"h\" sourceCapabilities=null",
+        "keyup trusted key=\"h\" code=KeyH sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"e\" code=KeyE sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"e\" code=KeyE sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"e\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"e\" sourceCapabilities=null",
+        "keyup trusted key=\"e\" code=KeyE sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"l\" code=KeyL sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"l\" code=KeyL sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"l\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"l\" sourceCapabilities=null",
+        "keyup trusted key=\"l\" code=KeyL sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"l\" code=KeyL sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"l\" code=KeyL sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"l\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"l\" sourceCapabilities=null",
+        "keyup trusted key=\"l\" code=KeyL sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"o\" code=KeyO sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"o\" code=KeyO sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"o\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"o\" sourceCapabilities=null",
+        "keyup trusted key=\"o\" code=KeyO sourceCapabilities={\"firesTouchEvents\":false}"
+      ]
+    },
+    {
+      "name": "automation types, then Backspace and Enter",
+      "expect": "unverified",
+      "ok": true,
+      "error": null,
+      "text": "ab\nd",
+      "runs": [
+        "unverified:\"ab\\nd\""
+      ],
+      "trust": "unverified",
+      "records": [
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "a",
+          "key": "a",
+          "reasons": [
+            "A trusted keydown for \"a\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "b",
+          "key": "b",
+          "reasons": [
+            "A trusted keydown for \"b\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "c",
+          "key": "c",
+          "reasons": [
+            "A trusted keydown for \"c\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "backspace",
+          "inputType": "deleteContentBackward",
+          "text": "",
+          "key": "Backspace",
+          "reasons": [
+            "A trusted keydown for \"Backspace\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "newline",
+          "inputType": "insertLineBreak",
+          "text": "\n",
+          "key": "Enter",
+          "reasons": [
+            "A trusted keydown for \"Enter\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "d",
+          "key": "d",
+          "reasons": [
+            "A trusted keydown for \"d\" came immediately before this input"
+          ]
+        }
+      ],
+      "events": [
+        "keydown trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"a\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"a\" sourceCapabilities=null",
+        "keyup trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"b\" code=KeyB sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"b\" code=KeyB sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"b\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"b\" sourceCapabilities=null",
+        "keyup trusted key=\"b\" code=KeyB sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"c\" code=KeyC sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"c\" code=KeyC sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"c\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"c\" sourceCapabilities=null",
+        "keyup trusted key=\"c\" code=KeyC sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"Backspace\" code=Backspace sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=deleteContentBackward data=null sourceCapabilities=null",
+        "input trusted inputType=deleteContentBackward data=null sourceCapabilities=null",
+        "keyup trusted key=\"Backspace\" code=Backspace sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"Enter\" code=Enter sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"Enter\" code=Enter sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertLineBreak data=null sourceCapabilities=null",
+        "input trusted inputType=insertLineBreak data=null sourceCapabilities=null",
+        "keyup trusted key=\"Enter\" code=Enter sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"d\" code=KeyD sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"d\" code=KeyD sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"d\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"d\" sourceCapabilities=null",
+        "keyup trusted key=\"d\" code=KeyD sourceCapabilities={\"firesTouchEvents\":false}"
+      ]
+    },
+    {
+      "name": "paste with the keyboard shortcut",
+      "expect": "pasted",
+      "ok": true,
+      "error": null,
+      "text": "from the clipboard",
+      "runs": [
+        "pasted:\"from the clipboard\""
+      ],
+      "trust": "pasted",
+      "records": [
+        {
+          "kind": "paste",
+          "action": "paste",
+          "inputType": "insertFromPaste",
+          "text": "from the clipboard",
+          "key": "V",
+          "reasons": [
+            "The browser reported a paste"
+          ]
+        }
+      ],
+      "events": [
+        "keydown trusted key=\"Meta\" code=MetaLeft sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"V\" code=KeyV sourceCapabilities={\"firesTouchEvents\":false}",
+        "paste trusted clipboard=[text/plain]",
+        "beforeinput trusted inputType=insertFromPaste data=\"from the clipboard\" sourceCapabilities=null",
+        "input trusted inputType=insertFromPaste data=\"from the clipboard\" sourceCapabilities=null",
+        "keyup trusted key=\"V\" code=KeyV sourceCapabilities={\"firesTouchEvents\":false}",
+        "keyup trusted key=\"Meta\" code=MetaLeft sourceCapabilities={\"firesTouchEvents\":false}"
+      ]
+    },
+    {
+      "name": "type \"ab\", paste between the two, type \"c\"",
+      "expect": "mixed",
+      "ok": true,
+      "error": null,
+      "text": "aXYbc",
+      "runs": [
+        "unverified:\"a\"",
+        "pasted:\"XY\"",
+        "unverified:\"bc\""
+      ],
+      "trust": "mixed",
+      "records": [
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "a",
+          "key": "a",
+          "reasons": [
+            "A trusted keydown for \"a\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "b",
+          "key": "b",
+          "reasons": [
+            "A trusted keydown for \"b\" came immediately before this input"
+          ]
+        },
+        {
+          "kind": "paste",
+          "action": "paste",
+          "inputType": "insertFromPaste",
+          "text": "XY",
+          "key": "V",
+          "reasons": [
+            "The browser reported a paste"
+          ]
+        },
+        {
+          "kind": "key",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "c",
+          "key": "c",
+          "reasons": [
+            "A trusted keydown for \"c\" came immediately before this input"
+          ]
+        }
+      ],
+      "events": [
+        "keydown trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"a\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"a\" sourceCapabilities=null",
+        "keyup trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"b\" code=KeyB sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"b\" code=KeyB sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"b\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"b\" sourceCapabilities=null",
+        "keyup trusted key=\"b\" code=KeyB sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"ArrowLeft\" code=ArrowLeft sourceCapabilities={\"firesTouchEvents\":false}",
+        "keyup trusted key=\"ArrowLeft\" code=ArrowLeft sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"Meta\" code=MetaLeft sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"V\" code=KeyV sourceCapabilities={\"firesTouchEvents\":false}",
+        "paste trusted clipboard=[text/plain]",
+        "beforeinput trusted inputType=insertFromPaste data=\"XY\" sourceCapabilities=null",
+        "input trusted inputType=insertFromPaste data=\"XY\" sourceCapabilities=null",
+        "keyup trusted key=\"V\" code=KeyV sourceCapabilities={\"firesTouchEvents\":false}",
+        "keyup trusted key=\"Meta\" code=MetaLeft sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"ArrowRight\" code=ArrowRight sourceCapabilities={\"firesTouchEvents\":false}",
+        "keyup trusted key=\"ArrowRight\" code=ArrowRight sourceCapabilities={\"firesTouchEvents\":false}",
+        "keydown trusted key=\"c\" code=KeyC sourceCapabilities={\"firesTouchEvents\":false}",
+        "keypress trusted key=\"c\" code=KeyC sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertText data=\"c\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"c\" sourceCapabilities=null",
+        "keyup trusted key=\"c\" code=KeyC sourceCapabilities={\"firesTouchEvents\":false}"
+      ]
+    },
+    {
+      "name": "drag text in and drop it",
+      "expect": "no-key-event",
+      "ok": true,
+      "error": null,
+      "text": "dropped",
+      "runs": [
+        "no-key-event:\"dropped\""
+      ],
+      "trust": "no-key-event",
+      "records": [
+        {
+          "kind": "no-key-event",
+          "action": "drop",
+          "inputType": "insertFromDrop",
+          "text": "dropped",
+          "key": null,
+          "reasons": [
+            "The text was dragged in and dropped"
+          ]
+        }
+      ],
+      "events": [
+        "drop trusted sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertFromDrop data=\"dropped\" sourceCapabilities=null",
+        "input trusted inputType=insertFromDrop data=\"dropped\" sourceCapabilities=null"
+      ]
+    },
+    {
+      "name": "text inserted with no key event (driver insertText, as dictation or an emoji picker does)",
+      "expect": "no-key-event",
+      "ok": true,
+      "error": null,
+      "text": "dictated",
+      "runs": [
+        "no-key-event:\"dictated\""
+      ],
+      "trust": "no-key-event",
+      "records": [
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "dictated",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        }
+      ],
+      "events": [
+        "beforeinput trusted inputType=insertText data=\"dictated\" sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"dictated\" sourceCapabilities=null"
+      ]
+    },
+    {
+      "name": "input method composition",
+      "expect": "no-key-event",
+      "ok": true,
+      "error": null,
+      "text": "日本",
+      "runs": [
+        "no-key-event:\"日本\""
+      ],
+      "trust": "no-key-event",
+      "records": [
+        {
+          "kind": "no-key-event",
+          "action": "composition",
+          "inputType": "insertCompositionText",
+          "text": "に",
+          "key": null,
+          "reasons": [
+            "An input method composed this text; it does not map to single key presses"
+          ]
+        },
+        {
+          "kind": "no-key-event",
+          "action": "composition",
+          "inputType": "insertCompositionText",
+          "text": "にほ",
+          "key": null,
+          "reasons": [
+            "An input method composed this text; it does not map to single key presses"
+          ]
+        },
+        {
+          "kind": "no-key-event",
+          "action": "composition",
+          "inputType": "insertCompositionText",
+          "text": "日本",
+          "key": null,
+          "reasons": [
+            "An input method composed this text; it does not map to single key presses"
+          ]
+        }
+      ],
+      "events": [
+        "compositionstart trusted data=\"\" sourceCapabilities={\"firesTouchEvents\":false}",
+        "compositionupdate trusted data=\"に\" sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertCompositionText data=\"に\" sourceCapabilities=null",
+        "input trusted inputType=insertCompositionText data=\"に\" sourceCapabilities=null",
+        "compositionupdate trusted data=\"にほ\" sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertCompositionText data=\"にほ\" sourceCapabilities=null",
+        "input trusted inputType=insertCompositionText data=\"にほ\" sourceCapabilities=null",
+        "compositionupdate trusted data=\"日本\" sourceCapabilities={\"firesTouchEvents\":false}",
+        "beforeinput trusted inputType=insertCompositionText data=\"日本\" sourceCapabilities=null",
+        "input trusted inputType=insertCompositionText data=\"日本\" sourceCapabilities=null",
+        "compositionend UNTRUSTED data=\"日本\" sourceCapabilities={\"firesTouchEvents\":false}"
+      ]
+    },
+    {
+      "name": "script: keyEvents",
+      "expect": "nothing",
+      "ok": true,
+      "error": null,
+      "text": "",
+      "runs": [],
+      "trust": "nothing",
+      "records": [],
+      "events": [
+        "keydown UNTRUSTED key=\"f\" code=KeyF sourceCapabilities=null",
+        "keypress UNTRUSTED key=\"f\" code=KeyF sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"f\" code=KeyF sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"o\" code=KeyO sourceCapabilities=null",
+        "keypress UNTRUSTED key=\"o\" code=KeyO sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"o\" code=KeyO sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"r\" code=KeyR sourceCapabilities=null",
+        "keypress UNTRUSTED key=\"r\" code=KeyR sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"r\" code=KeyR sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"g\" code=KeyG sourceCapabilities=null",
+        "keypress UNTRUSTED key=\"g\" code=KeyG sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"g\" code=KeyG sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"e\" code=KeyE sourceCapabilities=null",
+        "keypress UNTRUSTED key=\"e\" code=KeyE sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"e\" code=KeyE sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"d\" code=KeyD sourceCapabilities=null",
+        "keypress UNTRUSTED key=\"d\" code=KeyD sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"d\" code=KeyD sourceCapabilities=null"
+      ]
+    },
+    {
+      "name": "script: inputEvents",
+      "expect": "nothing",
+      "ok": true,
+      "error": null,
+      "text": "",
+      "runs": [],
+      "trust": "nothing",
+      "records": [],
+      "events": [
+        "beforeinput UNTRUSTED inputType=insertText data=\"f\" sourceCapabilities=null",
+        "input UNTRUSTED inputType=insertText data=\"f\" sourceCapabilities=null",
+        "beforeinput UNTRUSTED inputType=insertText data=\"o\" sourceCapabilities=null",
+        "input UNTRUSTED inputType=insertText data=\"o\" sourceCapabilities=null",
+        "beforeinput UNTRUSTED inputType=insertText data=\"r\" sourceCapabilities=null",
+        "input UNTRUSTED inputType=insertText data=\"r\" sourceCapabilities=null",
+        "beforeinput UNTRUSTED inputType=insertText data=\"g\" sourceCapabilities=null",
+        "input UNTRUSTED inputType=insertText data=\"g\" sourceCapabilities=null",
+        "beforeinput UNTRUSTED inputType=insertText data=\"e\" sourceCapabilities=null",
+        "input UNTRUSTED inputType=insertText data=\"e\" sourceCapabilities=null",
+        "beforeinput UNTRUSTED inputType=insertText data=\"d\" sourceCapabilities=null",
+        "input UNTRUSTED inputType=insertText data=\"d\" sourceCapabilities=null"
+      ]
+    },
+    {
+      "name": "script: execCommand",
+      "expect": "no-key-event",
+      "ok": true,
+      "error": null,
+      "text": "forged",
+      "runs": [
+        "no-key-event:\"forged\""
+      ],
+      "trust": "no-key-event",
+      "records": [
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "forged",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        }
+      ],
+      "events": [
+        "input trusted inputType=insertText data=\"forged\" sourceCapabilities=null"
+      ]
+    },
+    {
+      "name": "script: keyThenExecCommand",
+      "expect": "no-key-event",
+      "ok": true,
+      "error": null,
+      "text": "forged",
+      "runs": [
+        "no-key-event:\"forged\""
+      ],
+      "trust": "no-key-event",
+      "records": [
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "f",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        },
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "o",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        },
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "r",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        },
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "g",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        },
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "e",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        },
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "d",
+          "key": null,
+          "reasons": [
+            "No key press came before this text"
+          ]
+        }
+      ],
+      "events": [
+        "keydown UNTRUSTED key=\"f\" code=KeyF sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"f\" sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"f\" code=KeyF sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"o\" code=KeyO sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"o\" sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"o\" code=KeyO sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"r\" code=KeyR sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"r\" sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"r\" code=KeyR sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"g\" code=KeyG sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"g\" sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"g\" code=KeyG sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"e\" code=KeyE sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"e\" sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"e\" code=KeyE sourceCapabilities=null",
+        "keydown UNTRUSTED key=\"d\" code=KeyD sourceCapabilities=null",
+        "input trusted inputType=insertText data=\"d\" sourceCapabilities=null",
+        "keyup UNTRUSTED key=\"d\" code=KeyD sourceCapabilities=null"
+      ]
+    },
+    {
+      "name": "script: assignValue",
+      "expect": "unattributed",
+      "ok": true,
+      "error": null,
+      "text": "forged",
+      "runs": [
+        "unattributed:\"forged\""
+      ],
+      "trust": "unattributed",
+      "records": [
+        {
+          "kind": "unattributed",
+          "action": "script",
+          "inputType": null,
+          "text": "forged",
+          "key": null,
+          "reasons": [
+            "The text changed with no trusted input event (noticed: timer). Only a script can do that"
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "script: setterThenInput",
+      "expect": "unattributed",
+      "ok": true,
+      "error": null,
+      "text": "forged",
+      "runs": [
+        "unattributed:\"forged\""
+      ],
+      "trust": "unattributed",
+      "records": [
+        {
+          "kind": "unattributed",
+          "action": "script",
+          "inputType": null,
+          "text": "forged",
+          "key": null,
+          "reasons": [
+            "The text changed with no trusted input event (noticed: scripted input event). Only a script can do that"
+          ]
+        }
+      ],
+      "events": [
+        "input UNTRUSTED inputType=insertText data=\"forged\" sourceCapabilities=null"
+      ]
+    },
+    {
+      "name": "script: setRangeText",
+      "expect": "unattributed",
+      "ok": true,
+      "error": null,
+      "text": "forged",
+      "runs": [
+        "unattributed:\"forged\""
+      ],
+      "trust": "unattributed",
+      "records": [
+        {
+          "kind": "unattributed",
+          "action": "script",
+          "inputType": null,
+          "text": "forged",
+          "key": null,
+          "reasons": [
+            "The text changed with no trusted input event (noticed: timer). Only a script can do that"
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "name": "script swaps what a real key inserts (trusted \"a\", script inserts \"Z\")",
+      "expect": "no-key-event",
+      "ok": true,
+      "error": null,
+      "text": "Z",
+      "runs": [
+        "no-key-event:\"Z\""
+      ],
+      "trust": "no-key-event",
+      "records": [
+        {
+          "kind": "no-key-event",
+          "action": "insert",
+          "inputType": "insertText",
+          "text": "Z",
+          "key": null,
+          "reasons": [
+            "The last key press was \"a\", which does not produce \"Z\""
+          ]
+        }
+      ],
+      "events": [
+        "keydown trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}",
+        "input trusted inputType=insertText data=\"Z\" sourceCapabilities=null",
+        "keyup trusted key=\"a\" code=KeyA sourceCapabilities={\"firesTouchEvents\":false}"
+      ]
+    }
+  ]
+}

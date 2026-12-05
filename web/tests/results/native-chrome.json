@@ -1,0 +1,175 @@
+{
+  "browser": "chrome",
+  "version": "158.0.8127.107",
+  "pid": 9808,
+  "scenarios": [
+    {
+      "name": "the automation driver types \"abc\"",
+      "injected": null,
+      "text": "abc",
+      "page": {
+        "keydowns": 3,
+        "allTrusted": true,
+        "kinds": [
+          "key"
+        ],
+        "sourceCapabilities": [
+          "{\"firesTouchEvents\":false}"
+        ],
+        "firstKeydown": {
+          "n": 1,
+          "type": "keydown",
+          "isTrusted": true,
+          "timeStamp": 152.70000000298023,
+          "cancelable": true,
+          "key": "a",
+          "code": "KeyA",
+          "keyCode": 65,
+          "location": 0,
+          "repeat": false,
+          "isComposing": false,
+          "modifiers": "",
+          "detail": 0,
+          "sourceCapabilities": "{\"firesTouchEvents\":false}"
+        }
+      },
+      "companion": {
+        "verdicts": [
+          "Synthetic",
+          "Synthetic",
+          "Synthetic"
+        ],
+        "reasons": [
+          "No keyboard attached to this computer reported this key press"
+        ],
+        "tap": [
+          null,
+          null,
+          null
+        ],
+        "hid": [
+          null,
+          null,
+          null
+        ]
+      },
+      "runs": [
+        "synthetic:\"abc\""
+      ]
+    },
+    {
+      "name": "a program posts keys to the browser process (CGEventPostToPid) \"hello\"",
+      "injected": {
+        "posted": 5,
+        "posted_at_us": [
+          89751404838,
+          89751510010,
+          89751625080,
+          89751734679,
+          89751840116
+        ],
+        "mode": "pid",
+        "injector_pid": 9839,
+        "frontmost": 438
+      },
+      "text": "hello",
+      "page": {
+        "keydowns": 5,
+        "allTrusted": true,
+        "kinds": [
+          "key"
+        ],
+        "sourceCapabilities": [
+          "{\"firesTouchEvents\":false}"
+        ],
+        "firstKeydown": {
+          "n": 16,
+          "type": "keydown",
+          "isTrusted": true,
+          "timeStamp": 2277.7999999970198,
+          "cancelable": true,
+          "key": "h",
+          "code": "KeyH",
+          "keyCode": 72,
+          "location": 0,
+          "repeat": false,
+          "isComposing": false,
+          "modifiers": "",
+          "detail": 0,
+          "sourceCapabilities": "{\"firesTouchEvents\":false}"
+        }
+      },
+      "companion": {
+        "verdicts": [
+          "Synthetic",
+          "Synthetic",
+          "Synthetic",
+          "Synthetic",
+          "Synthetic"
+        ],
+        "reasons": [
+          "No keyboard attached to this computer reported this key press"
+        ],
+        "tap": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hid": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "runs": [
+        "synthetic:\"hello\""
+      ],
+      "stampLagMs": [
+        5.173082992553711,
+        0.0010829925537109374,
+        0.031082977294921876,
+        0.13208299255371095,
+        0.09508299255371094
+      ]
+    },
+    {
+      "name": "a program posts keys to the session, as AppleScript or a computer-use agent does (CGEventPost) \"world\"",
+      "injected": {
+        "error": "the target never became frontmost",
+        "frontmost": 438
+      },
+      "text": "",
+      "page": {
+        "keydowns": 0,
+        "allTrusted": false,
+        "kinds": [],
+        "sourceCapabilities": [],
+        "firstKeydown": null
+      },
+      "companion": {
+        "verdicts": [],
+        "reasons": [],
+        "tap": [],
+        "hid": []
+      },
+      "runs": [],
+      "notRun": "the target never became frontmost"
+    }
+  ],
+  "companion": {
+    "available": true,
+    "access": "Granted",
+    "hid": true,
+    "tap": true,
+    "hidState": "Active",
+    "tapState": "Active"
+  },
+  "calibration": {
+    "offsetUs": 89749132211.083,
+    "roundTripMs": 0.5
+  }
+}

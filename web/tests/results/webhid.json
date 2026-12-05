@@ -1,0 +1,39 @@
+{
+  "browser": "chrome 158.0.8127.107",
+  "hidInNavigator": true,
+  "alreadyGranted": 0,
+  "protocolSupport": true,
+  "requests": [
+    {
+      "label": "any HID device",
+      "filters": [],
+      "chooserSeen": false,
+      "offered": null,
+      "afterChoosingFirst": null
+    },
+    {
+      "label": "keyboards (Generic Desktop / Keyboard)",
+      "filters": [
+        {
+          "usagePage": 1,
+          "usage": 6
+        }
+      ],
+      "chooserSeen": false,
+      "offered": null,
+      "afterChoosingFirst": null
+    },
+    {
+      "label": "keypads (Generic Desktop / Keypad)",
+      "filters": [
+        {
+          "usagePage": 1,
+          "usage": 7
+        }
+      ],
+      "chooserSeen": false,
+      "offered": null,
+      "afterChoosingFirst": null
+    }
+  ]
+}

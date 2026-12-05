@@ -1,0 +1,175 @@
+{
+  "browser": "chromium",
+  "version": "159.0.8154.6",
+  "pid": 9612,
+  "scenarios": [
+    {
+      "name": "the automation driver types \"abc\"",
+      "injected": null,
+      "text": "abc",
+      "page": {
+        "keydowns": 3,
+        "allTrusted": true,
+        "kinds": [
+          "key"
+        ],
+        "sourceCapabilities": [
+          "{\"firesTouchEvents\":false}"
+        ],
+        "firstKeydown": {
+          "n": 1,
+          "type": "keydown",
+          "isTrusted": true,
+          "timeStamp": 508.8999999910593,
+          "cancelable": true,
+          "key": "a",
+          "code": "KeyA",
+          "keyCode": 65,
+          "location": 0,
+          "repeat": false,
+          "isComposing": false,
+          "modifiers": "",
+          "detail": 0,
+          "sourceCapabilities": "{\"firesTouchEvents\":false}"
+        }
+      },
+      "companion": {
+        "verdicts": [
+          "Synthetic",
+          "Synthetic",
+          "Synthetic"
+        ],
+        "reasons": [
+          "No keyboard attached to this computer reported this key press"
+        ],
+        "tap": [
+          null,
+          null,
+          null
+        ],
+        "hid": [
+          null,
+          null,
+          null
+        ]
+      },
+      "runs": [
+        "synthetic:\"abc\""
+      ]
+    },
+    {
+      "name": "a program posts keys to the browser process (CGEventPostToPid) \"hello\"",
+      "injected": {
+        "posted": 5,
+        "posted_at_us": [
+          89741997310,
+          89742102039,
+          89742201038,
+          89742300847,
+          89742404492
+        ],
+        "mode": "pid",
+        "injector_pid": 9695,
+        "frontmost": 438
+      },
+      "text": "hello",
+      "page": {
+        "keydowns": 5,
+        "allTrusted": true,
+        "kinds": [
+          "key"
+        ],
+        "sourceCapabilities": [
+          "{\"firesTouchEvents\":false}"
+        ],
+        "firstKeydown": {
+          "n": 16,
+          "type": "keydown",
+          "isTrusted": true,
+          "timeStamp": 2738.5,
+          "cancelable": true,
+          "key": "h",
+          "code": "KeyH",
+          "keyCode": 72,
+          "location": 0,
+          "repeat": false,
+          "isComposing": false,
+          "modifiers": "",
+          "detail": 0,
+          "sourceCapabilities": "{\"firesTouchEvents\":false}"
+        }
+      },
+      "companion": {
+        "verdicts": [
+          "Synthetic",
+          "Synthetic",
+          "Synthetic",
+          "Synthetic",
+          "Synthetic"
+        ],
+        "reasons": [
+          "No keyboard attached to this computer reported this key press"
+        ],
+        "tap": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hid": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "runs": [
+        "synthetic:\"hello\""
+      ],
+      "stampLagMs": [
+        4.094041015625,
+        0.06504100036621094,
+        0.06604100036621094,
+        -0.04295899963378906,
+        0.012041015625
+      ]
+    },
+    {
+      "name": "a program posts keys to the session, as AppleScript or a computer-use agent does (CGEventPost) \"world\"",
+      "injected": {
+        "error": "the target never became frontmost",
+        "frontmost": 438
+      },
+      "text": "",
+      "page": {
+        "keydowns": 0,
+        "allTrusted": false,
+        "kinds": [],
+        "sourceCapabilities": [],
+        "firstKeydown": null
+      },
+      "companion": {
+        "verdicts": [],
+        "reasons": [],
+        "tap": [],
+        "hid": []
+      },
+      "runs": [],
+      "notRun": "the target never became frontmost"
+    }
+  ],
+  "companion": {
+    "available": true,
+    "access": "Granted",
+    "hid": true,
+    "tap": true,
+    "hidState": "Active",
+    "tapState": "Active"
+  },
+  "calibration": {
+    "offsetUs": 89739262904.04102,
+    "roundTripMs": 0.7000000029802322
+  }
+}

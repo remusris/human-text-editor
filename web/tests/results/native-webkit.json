@@ -1,0 +1,173 @@
+{
+  "browser": "webkit",
+  "version": "27.2",
+  "pid": 9919,
+  "scenarios": [
+    {
+      "name": "the automation driver types \"abc\"",
+      "injected": null,
+      "text": "abc",
+      "page": {
+        "keydowns": 3,
+        "allTrusted": true,
+        "kinds": [
+          "key"
+        ],
+        "sourceCapabilities": [
+          "n/a"
+        ],
+        "firstKeydown": {
+          "n": 1,
+          "type": "keydown",
+          "isTrusted": true,
+          "timeStamp": 204,
+          "cancelable": true,
+          "key": "a",
+          "code": "KeyA",
+          "keyCode": 65,
+          "location": 0,
+          "repeat": false,
+          "isComposing": false,
+          "modifiers": "",
+          "detail": 0
+        }
+      },
+      "companion": {
+        "verdicts": [
+          "Synthetic",
+          "Synthetic",
+          "Synthetic"
+        ],
+        "reasons": [
+          "No keyboard attached to this computer reported this key press"
+        ],
+        "tap": [
+          null,
+          null,
+          null
+        ],
+        "hid": [
+          null,
+          null,
+          null
+        ]
+      },
+      "runs": [
+        "synthetic:\"abc\""
+      ]
+    },
+    {
+      "name": "a program posts keys to the browser process (CGEventPostToPid) \"hello\"",
+      "injected": {
+        "posted": 5,
+        "posted_at_us": [
+          89761150177,
+          89761255247,
+          89761360444,
+          89761471924,
+          89761581929
+        ],
+        "mode": "pid",
+        "injector_pid": 9963,
+        "frontmost": 438
+      },
+      "text": "hello",
+      "page": {
+        "keydowns": 5,
+        "allTrusted": true,
+        "kinds": [
+          "key"
+        ],
+        "sourceCapabilities": [
+          "n/a"
+        ],
+        "firstKeydown": {
+          "n": 16,
+          "type": "keydown",
+          "isTrusted": true,
+          "timeStamp": 2294,
+          "cancelable": true,
+          "key": "h",
+          "code": "KeyH",
+          "keyCode": 72,
+          "location": 0,
+          "repeat": false,
+          "isComposing": false,
+          "modifiers": "",
+          "detail": 0
+        }
+      },
+      "companion": {
+        "verdicts": [
+          "Synthetic",
+          "Synthetic",
+          "Synthetic",
+          "Synthetic",
+          "Synthetic"
+        ],
+        "reasons": [
+          "No keyboard attached to this computer reported this key press"
+        ],
+        "tap": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hid": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "runs": [
+        "synthetic:\"hello\""
+      ],
+      "stampLagMs": [
+        3.316832992553711,
+        0.24683299255371094,
+        0.04983299255371094,
+        -0.43016700744628905,
+        -0.43516700744628906
+      ]
+    },
+    {
+      "name": "a program posts keys to the session, as AppleScript or a computer-use agent does (CGEventPost) \"world\"",
+      "injected": {
+        "error": "the target never became frontmost",
+        "frontmost": 438
+      },
+      "text": "",
+      "page": {
+        "keydowns": 0,
+        "allTrusted": false,
+        "kinds": [],
+        "sourceCapabilities": [],
+        "firstKeydown": null
+      },
+      "companion": {
+        "verdicts": [],
+        "reasons": [],
+        "tap": [],
+        "hid": []
+      },
+      "runs": [],
+      "notRun": "the target never became frontmost"
+    }
+  ],
+  "companion": {
+    "available": true,
+    "access": "Granted",
+    "hid": true,
+    "tap": true,
+    "hidState": "Active",
+    "tapState": "Active"
+  },
+  "calibration": {
+    "offsetUs": 89758859493.833,
+    "roundTripMs": 1
+  }
+}

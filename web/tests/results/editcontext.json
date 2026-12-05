@@ -1,0 +1,65 @@
+[
+  {
+    "type": "keydown",
+    "isTrusted": true,
+    "key": "h"
+  },
+  {
+    "type": "beforeinput",
+    "isTrusted": true,
+    "inputType": "insertText",
+    "data": "h"
+  },
+  {
+    "type": "textupdate",
+    "isTrusted": true,
+    "text": "h",
+    "fields": [
+      "selectionEnd",
+      "selectionStart",
+      "text",
+      "updateRangeEnd",
+      "updateRangeStart"
+    ]
+  },
+  {
+    "type": "beforeinput",
+    "isTrusted": true,
+    "inputType": "insertText",
+    "data": "i"
+  },
+  {
+    "type": "textupdate",
+    "isTrusted": true,
+    "text": "i",
+    "fields": [
+      "selectionEnd",
+      "selectionStart",
+      "text",
+      "updateRangeEnd",
+      "updateRangeStart"
+    ]
+  },
+  {
+    "type": "textupdate",
+    "isTrusted": true,
+    "text": "dictated",
+    "fields": [
+      "selectionEnd",
+      "selectionStart",
+      "text",
+      "updateRangeEnd",
+      "updateRangeStart"
+    ]
+  },
+  {
+    "type": "keydown",
+    "isTrusted": true,
+    "key": "Meta"
+  },
+  {
+    "type": "keydown",
+    "isTrusted": true,
+    "key": "V"
+  }
+]

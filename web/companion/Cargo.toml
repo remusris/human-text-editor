@@ -1,0 +1,21 @@
+# The native half of the web prototype: it watches the keyboard below the
+# browser (the layers a web page cannot reach) and answers one question at a
+# time, "did a keyboard report the key press the page just saw?".
+#
+# Kept out of the root workspace so the desktop app's build is untouched.
+[workspace]
+
+[package]
+name = "hte-web-companion"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+hte-sysevents = { path = "../../crates/sysevents" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = ">=0.2, <0.2.190"
+
+[profile.release]
+opt-level = 2
