@@ -1,16 +1,21 @@
 // Draws the app icon: "Human Text Editor" on a paper tile, with a caret.
 //
-//   swift scripts/make-icon.swift out.png
+//   swift scripts/make-icon.swift out.png [--ios]
 //
 // Writes a 1024×1024 PNG laid out on the macOS icon grid (an 824 pt tile
 // centred on the canvas, with room for its shadow). scripts/make-icon.sh
 // turns it into the .icns and PNGs the app ships with.
+//
+// With --ios the paper fills the whole canvas, square and opaque: iOS cuts
+// the corners and draws the shadow itself, and refuses an icon with an
+// alpha channel.
 
 import AppKit
 
 let canvas = 1024
-guard CommandLine.arguments.count == 2 else {
-    FileHandle.standardError.write("usage: make-icon.swift out.png\n".data(using: .utf8)!)
+let ios = CommandLine.arguments.dropFirst(2) == ["--ios"]
+guard CommandLine.arguments.count == 2 || ios else {
+    FileHandle.standardError.write("usage: make-icon.swift out.png [--ios]\n".data(using: .utf8)!)
     exit(2)
 }
 let output = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -33,27 +38,35 @@ func srgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
 
 // ---- tile -------------------------------------------------------------------
 
-let tile = NSRect(x: 100, y: 100, width: 824, height: 824)
-let shape = NSBezierPath(roundedRect: tile, xRadius: 185, yRadius: 185)
+let tile =
+    ios
+    ? NSRect(x: 0, y: 0, width: canvas, height: canvas)
+    : NSRect(x: 100, y: 100, width: 824, height: 824)
+let shape =
+    ios ? NSBezierPath(rect: tile) : NSBezierPath(roundedRect: tile, xRadius: 185, yRadius: 185)
 
-NSGraphicsContext.saveGraphicsState()
-let shadow = NSShadow()
-shadow.shadowColor = NSColor(white: 0, alpha: 0.30)
-shadow.shadowOffset = NSSize(width: 0, height: -10)
-shadow.shadowBlurRadius = 24
-shadow.set()
-srgb(0xF6F1E7).setFill()
-shape.fill()
-NSGraphicsContext.restoreGraphicsState()
+if !ios {
+    NSGraphicsContext.saveGraphicsState()
+    let shadow = NSShadow()
+    shadow.shadowColor = NSColor(white: 0, alpha: 0.30)
+    shadow.shadowOffset = NSSize(width: 0, height: -10)
+    shadow.shadowBlurRadius = 24
+    shadow.set()
+    srgb(0xF6F1E7).setFill()
+    shape.fill()
+    NSGraphicsContext.restoreGraphicsState()
+}
 
 // Paper: lighter at the top.
 NSGradient(starting: srgb(0xFFFDF8), ending: srgb(0xEFE8DA))!.draw(in: shape, angle: -90)
-NSGraphicsContext.saveGraphicsState()
-shape.addClip()
-srgb(0x000000, 0.07).setStroke()
-shape.lineWidth = 4
-shape.stroke()
-NSGraphicsContext.restoreGraphicsState()
+if !ios {
+    NSGraphicsContext.saveGraphicsState()
+    shape.addClip()
+    srgb(0x000000, 0.07).setStroke()
+    shape.lineWidth = 4
+    shape.stroke()
+    NSGraphicsContext.restoreGraphicsState()
+}
 
 // ---- words ------------------------------------------------------------------
 
@@ -69,7 +82,8 @@ func serif(_ size: CGFloat) -> NSFont {
     return font
 }
 
-let margin: CGFloat = 118
+// The iOS mask cuts further into the corners than the macOS tile's own.
+let margin: CGFloat = ios ? 170 : 118
 let caretRoom: CGFloat = 40
 let maxWidth = tile.width - 2 * margin - caretRoom
 let maxHeight = tile.height - 2 * margin
@@ -120,5 +134,18 @@ accent.setFill()
 NSBezierPath(roundedRect: caret, xRadius: caret.width / 2, yRadius: caret.width / 2).fill()
 
 NSGraphicsContext.restoreGraphicsState()
-try! rep.representation(using: .png, properties: [:])!.write(to: output)
+if ios {
+    // Redraw into a bitmap that has no alpha channel at all.
+    let opaque = CGContext(
+        data: nil, width: canvas, height: canvas, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    opaque.draw(rep.cgImage!, in: CGRect(x: 0, y: 0, width: canvas, height: canvas))
+    let destination = CGImageDestinationCreateWithURL(
+        output as CFURL, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, opaque.makeImage()!, nil)
+    guard CGImageDestinationFinalize(destination) else { fatalError("could not write \(output.path)") }
+} else {
+    try! rep.representation(using: .png, properties: [:])!.write(to: output)
+}
 print("wrote \(output.path) (\(Int(size)) pt type)")

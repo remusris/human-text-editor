@@ -5,8 +5,10 @@
 #   resources/AppIcon.icns   the macOS app bundle's icon
 #   resources/icon.png       512×512: the Linux desktop icon, and what the
 #                            app sets as its Dock icon when run unbundled
+#   ios/App/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+#                            the iOS app's icon
 #
-# Both are committed, so building the app never needs this script.
+# All three are committed, so building the apps never needs this script.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -25,4 +27,7 @@ done
 iconutil --convert icns --output resources/AppIcon.icns "$set_dir"
 sips -z 512 512 "$work/icon-1024.png" --out resources/icon.png >/dev/null
 
-echo "Wrote resources/AppIcon.icns and resources/icon.png"
+ios_icon=ios/App/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+swift scripts/make-icon.swift "$ios_icon" --ios
+
+echo "Wrote resources/AppIcon.icns, resources/icon.png and $ios_icon"
