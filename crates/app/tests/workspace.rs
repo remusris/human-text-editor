@@ -332,6 +332,7 @@ fn write_export(path: &Path, key: &Path, text: &str) -> String {
         segments: Vec::new(),
         media_included: false,
         media: Vec::new(),
+        source: None,
     };
     let identity = Identity::load_or_create(key).unwrap();
     export::write(path, &payload, &identity).unwrap();

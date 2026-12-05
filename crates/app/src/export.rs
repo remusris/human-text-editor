@@ -56,6 +56,58 @@ pub struct Payload {
     /// The segment files, when media is included.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub media: Vec<MediaFile>,
+    /// What recorded the document. Exports made before the iOS app existed
+    /// do not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
+}
+
+/// The kind of machine an export was recorded on. It decides how the input
+/// records are to be read: which layers exist, and what a missing one means.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Source {
+    /// `macos`, `linux` or `ios`.
+    pub platform: String,
+    /// The device as it names itself, e.g. `iPhone17,1`. Empty when unknown.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub device: String,
+    /// The operating system's version, e.g. `27.0`. Empty when unknown.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub os_version: String,
+}
+
+impl Source {
+    /// This machine.
+    pub fn here() -> Source {
+        Source {
+            platform: std::env::consts::OS.into(),
+            ..Source::default()
+        }
+    }
+
+    pub fn is_ios(&self) -> bool {
+        self.platform == "ios"
+    }
+
+    /// For people: `iPhone17,1 · iOS 27.0`, `macOS`, `Linux`.
+    pub fn label(&self) -> String {
+        let system = match self.platform.as_str() {
+            "ios" => "iOS",
+            "macos" => "macOS",
+            "linux" => "Linux",
+            other => other,
+        };
+        let system = if self.os_version.is_empty() {
+            system.to_string()
+        } else {
+            format!("{system} {}", self.os_version)
+        };
+        if self.device.is_empty() {
+            system
+        } else {
+            format!("{} · {system}", self.device)
+        }
+    }
 }
 
 /// One media file, at its path relative to the media directory.
@@ -185,7 +237,7 @@ pub fn collect_media(media_root: &Path, segments: &[Segment]) -> CollectedMedia 
     'segments: for segment in segments {
         let mut paths = Vec::new();
         match segment.kind {
-            MediaKind::Audio => paths.push(segment.path.clone()),
+            MediaKind::Audio | MediaKind::Motion => paths.push(segment.path.clone()),
             MediaKind::Video => {
                 for frame in segment.video.iter().flat_map(|v| &v.frames) {
                     paths.push(segment.path.join(&frame.file));
@@ -445,7 +497,26 @@ mod tests {
     use super::*;
     use crate::doc::{Pos, Style};
     use crate::provenance::{InputKind, Ledger};
-    use hte_media::{AudioInfo, FrameInfo, VideoInfo};
+    use hte_media::{AudioInfo, FrameInfo, MotionInfo, VideoInfo};
+
+    #[test]
+    fn a_source_is_labelled_with_what_it_says_and_no_more() {
+        let source = |platform: &str, device: &str, os_version: &str| Source {
+            platform: platform.into(),
+            device: device.into(),
+            os_version: os_version.into(),
+        };
+        assert_eq!(
+            source("ios", "iPhone17,1", "27.0").label(),
+            "iPhone17,1 · iOS 27.0"
+        );
+        assert_eq!(source("ios", "", "").label(), "iOS");
+        assert_eq!(source("macos", "", "").label(), "macOS");
+        assert_eq!(source("linux", "", "6.1").label(), "Linux 6.1");
+        assert_eq!(source("freebsd", "", "").label(), "freebsd");
+        assert!(source("ios", "", "").is_ios());
+        assert!(!Source::here().is_ios());
+    }
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
@@ -477,6 +548,7 @@ mod tests {
             segments: Vec::new(),
             media_included: false,
             media: Vec::new(),
+            source: Some(Source::here()),
         }
     }
 
@@ -501,6 +573,10 @@ mod tests {
                     offset_ms: 0,
                     file: "0000.jpg".into(),
                 }],
+            }),
+            motion: (kind == MediaKind::Motion).then_some(MotionInfo {
+                sample_rate: 100,
+                samples: 1,
             }),
         }
     }
@@ -634,12 +710,15 @@ mod tests {
         fs::create_dir_all(media_root.join("video/000002")).unwrap();
         fs::write(media_root.join("audio/000001.wav"), b"RIFF-audio").unwrap();
         fs::write(media_root.join("video/000002/0000.jpg"), b"\xFF\xD8jpeg").unwrap();
+        fs::create_dir_all(media_root.join("motion")).unwrap();
+        fs::write(media_root.join("motion/000001.json"), b"{}").unwrap();
 
         let segments = vec![
             segment(1, MediaKind::Audio, "audio/000001.wav"),
             segment(2, MediaKind::Video, "video/000002"),
             // Its file was never written: left out, not fatal.
             segment(3, MediaKind::Audio, "audio/000003.wav"),
+            segment(1, MediaKind::Motion, "motion/000001.json"),
         ];
         let collected = collect_media(&media_root, &segments);
         assert_eq!(collected.skipped, vec![3]);
@@ -647,9 +726,10 @@ mod tests {
         with_media.segments = collected.segments;
         with_media.media = collected.files;
         with_media.media_included = true;
-        assert_eq!(with_media.segments.len(), 2);
-        assert_eq!(with_media.media.len(), 2);
+        assert_eq!(with_media.segments.len(), 3);
+        assert_eq!(with_media.media.len(), 3);
         assert_eq!(with_media.media[1].path, "video/000002/0000.jpg");
+        assert_eq!(with_media.media[2].path, "motion/000001.json");
 
         let verified = from_bytes(&to_bytes(&with_media, &identity(&dir)).unwrap()).unwrap();
         let extracted = ExtractedMedia::new(&verified.payload).unwrap();

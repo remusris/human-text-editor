@@ -5,6 +5,7 @@ pub mod doc;
 pub mod editor;
 pub mod export;
 pub mod library;
+pub mod motion;
 pub mod provenance;
 pub mod store;
 pub mod text_field;

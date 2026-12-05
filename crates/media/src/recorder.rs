@@ -177,7 +177,11 @@ impl Recorder {
         self.shared.submit_audio(closed);
         let (video, closed) = lock(&self.shared.video).keystroke(uptime_ns);
         self.shared.submit_video(closed);
-        KeystrokeMedia { audio, video }
+        KeystrokeMedia {
+            audio,
+            video,
+            motion: None,
+        }
     }
 
     /// Segments that finished being written since the last call.

@@ -86,6 +86,9 @@ use std::time::Duration;
 pub enum MediaKind {
     Audio,
     Video,
+    /// Accelerometer and gyroscope samples. Recorded by the iOS app only:
+    /// this crate reads and describes them, it does not capture them.
+    Motion,
 }
 
 /// Where one keystroke sits inside an evidence segment.
@@ -103,6 +106,9 @@ pub struct ClipRef {
 pub struct KeystrokeMedia {
     pub audio: Option<ClipRef>,
     pub video: Option<ClipRef>,
+    /// Set by the iOS app, which records how the device moved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<ClipRef>,
 }
 
 /// A finished segment, already written to disk.
@@ -119,10 +125,13 @@ pub struct Segment {
     pub keystroke_offsets_ms: Vec<u32>,
     /// Relative to the recorder's root directory.
     /// Audio: a WAV file, `audio/000012.wav`. Video: a directory of JPEG
-    /// frames, `video/000012`.
+    /// frames, `video/000012`. Motion: a JSON file of samples
+    /// ([`MotionSamples`]), `motion/000012.json`.
     pub path: PathBuf,
     pub audio: Option<AudioInfo>,
     pub video: Option<VideoInfo>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<MotionInfo>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -147,6 +156,44 @@ pub struct FrameInfo {
     pub offset_ms: u32,
     /// File name inside the segment directory, e.g. `0007.jpg`.
     pub file: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MotionInfo {
+    /// Samples per second the sensors were asked for.
+    pub sample_rate: u32,
+    /// How many samples the file holds.
+    pub samples: u32,
+}
+
+/// The contents of a motion segment's file: what the accelerometer and the
+/// gyroscope reported, sample by sample. The three vectors are the same
+/// length. Axes are the device's own (x to its right, y to its top, z out of
+/// the screen).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MotionSamples {
+    pub version: u32,
+    pub sample_rate: u32,
+    /// Milliseconds from the start of the segment to each sample.
+    pub offsets_ms: Vec<f32>,
+    /// Acceleration in g, gravity included: at rest its length is 1.
+    pub accel: Vec<[f32; 3]>,
+    /// Rotation rate in radians per second.
+    pub gyro: Vec<[f32; 3]>,
+}
+
+impl MotionSamples {
+    /// The number of complete samples, whatever the file claims.
+    pub fn len(&self) -> usize {
+        self.offsets_ms
+            .len()
+            .min(self.accel.len())
+            .min(self.gyro.len())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

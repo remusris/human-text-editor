@@ -317,8 +317,15 @@ impl Editor {
                     .text_size(px(12.))
                     .text_color(theme.muted)
                     .child(format!(
-                        "{} · exported {} · {media}",
+                        "{}{} · exported {} · {media}",
                         viewing.title,
+                        viewing
+                            .recorded_on
+                            .as_ref()
+                            .map_or_else(String::new, |source| format!(
+                                " · recorded on {}",
+                                source.label()
+                            )),
                         // To the second: milliseconds mean nothing here.
                         super::inspector::format_local_time(viewing.exported_unix_ms)
                             .rsplit_once('.')

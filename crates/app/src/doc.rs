@@ -639,7 +639,7 @@ impl<'de> Deserialize<'de> for Doc {
         }
         Ok(Doc {
             blocks,
-            next_block_id: file.next_block_id.max(max_id + 1),
+            next_block_id: file.next_block_id.max(max_id.saturating_add(1)),
         })
     }
 }
@@ -647,6 +647,22 @@ impl<'de> Deserialize<'de> for Doc {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Documents come out of exports that anyone may have signed.
+    #[test]
+    fn a_block_id_as_large_as_ids_go_does_not_overflow() {
+        let json = format!(
+            r#"{{"version":1,"next_block_id":{max},"blocks":[
+                {{"id":{max},"origin":{max},"text":"ab","origins":[[0,2,{max}]],"styles":[[0,{big},1]]}}]}}"#,
+            max = u64::MAX,
+            big = usize::MAX
+        );
+        let doc: Doc = serde_json::from_str(&json).unwrap();
+        assert_eq!(doc.blocks[0].id, u64::MAX);
+        assert_eq!(doc.blocks[0].cells[1].origin, u64::MAX);
+        assert!(doc.blocks[0].cells[1].style.contains(Style::BOLD));
+        assert_eq!(doc.text(doc.start(), doc.end()), "ab");
+    }
 
     fn p(block: usize, offset: usize) -> Pos {
         Pos::new(block, offset)

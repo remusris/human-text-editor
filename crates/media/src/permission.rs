@@ -29,6 +29,8 @@ fn media_type(kind: MediaKind) -> Option<&'static AVMediaType> {
         match kind {
             MediaKind::Audio => AVMediaTypeAudio,
             MediaKind::Video => AVMediaTypeVideo,
+            // Not something this crate captures, so nothing to authorise.
+            MediaKind::Motion => None,
         }
     }
 }
@@ -37,6 +39,7 @@ fn names(kind: MediaKind) -> (&'static str, &'static str, &'static str) {
     match kind {
         MediaKind::Audio => ("Microphone", "Microphone", "NSMicrophoneUsageDescription"),
         MediaKind::Video => ("Camera", "Camera", "NSCameraUsageDescription"),
+        MediaKind::Motion => ("Motion", "Motion & Fitness", "NSMotionUsageDescription"),
     }
 }
 

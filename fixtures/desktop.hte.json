@@ -1,0 +1,289 @@
+{
+  "format": "human-text-editor/export",
+  "version": 1,
+  "signature": {
+    "algorithm": "ed25519",
+    "public_key": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
+    "fingerprint": "FE81-2C12-F3AB-4CE6-AC5D",
+    "value": "KG/zrWiriiCErTAtBgpqCD3/3Lw68JZlYK2jxN8MCc21D3Arx/NVnFsm6ogsbWFntaa5SpmS3lvSfaayjtg4CQ=="
+  },
+  "payload": {
+  "title": "Desktop fixture",
+  "exported_unix_ms": 1800000001000,
+  "app_version": "0.1.0",
+  "doc": {
+    "version": 1,
+    "next_block_id": 3,
+    "blocks": [
+      {
+        "id": 1,
+        "origin": 0,
+        "text": "hello, wörld",
+        "styles": [
+          [
+            0,
+            1,
+            1
+          ]
+        ],
+        "origins": [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            12,
+            2
+          ]
+        ]
+      },
+      {
+        "id": 2,
+        "origin": 3,
+        "text": "🙂 é",
+        "styles": [
+          [
+            0,
+            4,
+            6
+          ]
+        ],
+        "origins": [
+          [
+            0,
+            4,
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "records": [
+    {
+      "id": 1,
+      "kind": "Key",
+      "action": "insert",
+      "text": "h",
+      "unix_ms": 1800000000001,
+      "handled_uptime_ns": 5200000000,
+      "gpui": {
+        "keystroke": "h",
+        "key_char": "h",
+        "uptime_ns": 5001000000
+      },
+      "chain": {
+        "app_down": {
+          "seq": 3,
+          "phase": "Down",
+          "keycode": 4,
+          "uptime_ns": 5000900000,
+          "modifier_flags": 256,
+          "characters": "h",
+          "characters_ignoring_modifiers": "h",
+          "is_repeat": false,
+          "window_number": 42,
+          "cg": {
+            "uptime_ns": 5000000000,
+            "flags": 256,
+            "autorepeat": false,
+            "keyboard_type": 106,
+            "source_state_id": 1,
+            "source_pid": 0,
+            "source_uid": 0,
+            "source_user_data": 0
+          }
+        },
+        "tap_down": {
+          "seq": 2,
+          "phase": "Down",
+          "keycode": 4,
+          "cg": {
+            "uptime_ns": 5000000000,
+            "flags": 256,
+            "autorepeat": false,
+            "keyboard_type": 106,
+            "source_state_id": 1,
+            "source_pid": 0,
+            "source_uid": 0,
+            "source_user_data": 0
+          }
+        },
+        "hid_down": {
+          "seq": 1,
+          "uptime_ns": 4999700000,
+          "usage_page": 7,
+          "usage": 11,
+          "pressed": true,
+          "device": {
+            "registry_id": 4294969899,
+            "vendor_id": 1452,
+            "product_id": 834,
+            "product": "Apple Internal Keyboard / Trackpad",
+            "manufacturer": "Apple Inc.",
+            "transport": "FIFO",
+            "location_id": 250,
+            "built_in": true,
+            "virtual_device": false
+          }
+        },
+        "hid_link": "Exact",
+        "app_up": {
+          "seq": 3,
+          "phase": "Up",
+          "keycode": 4,
+          "uptime_ns": 5080900000,
+          "modifier_flags": 256,
+          "characters": "h",
+          "characters_ignoring_modifiers": "h",
+          "is_repeat": false,
+          "window_number": 42,
+          "cg": {
+            "uptime_ns": 5080000000,
+            "flags": 256,
+            "autorepeat": false,
+            "keyboard_type": 106,
+            "source_state_id": 1,
+            "source_pid": 0,
+            "source_uid": 0,
+            "source_user_data": 0
+          }
+        },
+        "tap_up": null,
+        "hid_up": {
+          "seq": 4,
+          "uptime_ns": 5079700000,
+          "usage_page": 7,
+          "usage": 11,
+          "pressed": false,
+          "device": {
+            "registry_id": 4294969899,
+            "vendor_id": 1452,
+            "product_id": 834,
+            "product": "Apple Internal Keyboard / Trackpad",
+            "manufacturer": "Apple Inc.",
+            "transport": "FIFO",
+            "location_id": 250,
+            "built_in": true,
+            "virtual_device": false
+          }
+        }
+      },
+      "verdict": "Hardware",
+      "reasons": [
+        "Reported by Apple Internal Keyboard / Trackpad"
+      ],
+      "media": {
+        "audio": {
+          "segment": 1,
+          "offset_ms": 1000
+        },
+        "video": {
+          "segment": 1,
+          "offset_ms": 1000
+        }
+      }
+    },
+    {
+      "id": 2,
+      "kind": "Paste",
+      "action": "paste",
+      "text": "ello, wörld",
+      "unix_ms": 1800000000002,
+      "handled_uptime_ns": 5400000000,
+      "gpui": null,
+      "chain": null,
+      "verdict": "Unverified",
+      "reasons": [],
+      "media": {
+        "audio": null,
+        "video": null
+      }
+    },
+    {
+      "id": 3,
+      "kind": "NoKeyEvent",
+      "action": "insert",
+      "text": "🙂 é",
+      "unix_ms": 1800000000003,
+      "handled_uptime_ns": 5600000000,
+      "gpui": null,
+      "chain": null,
+      "verdict": "Unverified",
+      "reasons": [],
+      "media": {
+        "audio": null,
+        "video": null
+      }
+    }
+  ],
+  "segments": [
+    {
+      "id": 1,
+      "kind": "Audio",
+      "start_uptime_ns": 4000000000,
+      "start_unix_ms": 1799999999000,
+      "duration_ms": 1250,
+      "keystroke_offsets_ms": [
+        1000
+      ],
+      "path": "audio/000001.wav",
+      "audio": {
+        "sample_rate": 8000,
+        "channels": 1,
+        "peaks": [
+          0.0,
+          0.25,
+          0.5
+        ]
+      },
+      "video": null
+    },
+    {
+      "id": 1,
+      "kind": "Video",
+      "start_uptime_ns": 4000000000,
+      "start_unix_ms": 1799999999000,
+      "duration_ms": 1250,
+      "keystroke_offsets_ms": [
+        1000
+      ],
+      "path": "video/000001",
+      "audio": null,
+      "video": {
+        "width": 640,
+        "height": 360,
+        "frames": [
+          {
+            "offset_ms": 0,
+            "file": "0000.jpg"
+          },
+          {
+            "offset_ms": 990,
+            "file": "0001.jpg"
+          }
+        ]
+      }
+    }
+  ],
+  "media_included": true,
+  "media": [
+    {
+      "path": "audio/000001.wav",
+      "data": "UklGRi1ub3QtcmVhbGx5LWF1ZGlv"
+    },
+    {
+      "path": "video/000001/0000.jpg",
+      "data": "/9hmcmFtZS0w"
+    },
+    {
+      "path": "video/000001/0001.jpg",
+      "data": "/9hmcmFtZS0x"
+    }
+  ],
+  "source": {
+    "platform": "macos"
+  }
+}
+}

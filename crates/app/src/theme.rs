@@ -85,6 +85,7 @@ impl Theme {
             Trust::Synthetic => self.bad,
             Trust::Pasted => self.paste,
             Trust::NoKeyEvent => self.bad,
+            Trust::Touch => self.accent,
             Trust::Unknown => self.neutral,
         }
     }

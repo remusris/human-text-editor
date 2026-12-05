@@ -303,6 +303,15 @@ impl ExportJob {
 }
 
 /// Where the export dialog starts: Documents if there is one.
+/// The order segments are listed in an export: by kind, then by id.
+fn media_order(kind: MediaKind) -> u8 {
+    match kind {
+        MediaKind::Audio => 0,
+        MediaKind::Video => 1,
+        MediaKind::Motion => 2,
+    }
+}
+
 fn export_dir() -> PathBuf {
     let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("."), PathBuf::from);
     let documents = home.join("Documents");
@@ -329,6 +338,8 @@ pub struct Viewing {
     pub fingerprint: String,
     pub exported_unix_ms: u64,
     pub media_included: bool,
+    /// What recorded it, when the export says.
+    pub recorded_on: Option<export::Source>,
     /// The export file.
     pub source: PathBuf,
     /// The embedded media, unpacked for the inspector; removed on close.
@@ -406,6 +417,7 @@ impl Session {
                 fingerprint,
                 exported_unix_ms: payload.exported_unix_ms,
                 media_included: payload.media_included,
+                recorded_on: payload.source,
                 source,
                 _media: media,
             }),
@@ -491,6 +503,7 @@ pub struct Editor {
     /// Frame chosen by stepping through a video segment: (segment, frame index).
     video_frame: Option<(u64, usize)>,
     frame_cache: Option<inspector::FrameCache>,
+    motion_cache: Option<inspector::MotionCache>,
 
     _subscriptions: Vec<Subscription>,
     _tick: Task<()>,
@@ -529,7 +542,7 @@ impl Editor {
             .flat_map(|b| b.cells.iter().map(|c| c.origin).chain([b.origin]))
             .max()
             .unwrap_or(0);
-        let mut ledger = Ledger::new(records, max_origin + 1);
+        let mut ledger = Ledger::new(records, max_origin.saturating_add(1));
         // The hardware layers see every key on the machine; only keep what
         // they report while this window is the one being typed into.
         capture.set_listening(window.is_window_active());
@@ -615,6 +628,7 @@ impl Editor {
             video_playback: None,
             video_frame: None,
             frame_cache: None,
+            motion_cache: None,
             _subscriptions: subscriptions,
             _tick: tick,
         }
@@ -1036,7 +1050,7 @@ impl Editor {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| "Untitled".into());
         let mut segments: Vec<Segment> = self.segments.values().cloned().collect();
-        segments.sort_by_key(|s| (s.kind == MediaKind::Video, s.id));
+        segments.sort_by_key(|s| (media_order(s.kind), s.id));
         ExportJob {
             payload: export::Payload {
                 title,
@@ -1049,6 +1063,7 @@ impl Editor {
                 segments: Vec::new(),
                 media_included: include_media,
                 media: Vec::new(),
+                source: Some(export::Source::here()),
             },
             segments,
             media_root: self.media_root.clone(),
@@ -1697,5 +1712,20 @@ impl Editor {
             self.move_block(dragged.id, before, cx);
         }
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_export_lists_audio_then_video_then_motion() {
+        let mut kinds = [MediaKind::Motion, MediaKind::Video, MediaKind::Audio];
+        kinds.sort_by_key(|k| media_order(*k));
+        assert_eq!(
+            kinds,
+            [MediaKind::Audio, MediaKind::Video, MediaKind::Motion]
+        );
     }
 }

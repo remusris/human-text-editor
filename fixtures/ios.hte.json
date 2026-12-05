@@ -1,0 +1,443 @@
+{
+  "format": "human-text-editor/export",
+  "version": 1,
+  "signature": {"algorithm":"ed25519","fingerprint":"DBC2-9825-1C51-321B-7266","public_key":"/RckOFqgx1tk+3jNYC+h2ZH96/drE8WO1wLqyDXp9hg=","value":"I5cnhMmI6ykd8y+GEGNxfGD3KFcXvS10H9q5N4z1xgFfMX8ylEG+f2KwP9gk8Q/X8f5S4JzLqPz6L5uyK9F9Bw=="},
+  "payload": {
+  "app_version" : "0.1.0",
+  "doc" : {
+    "blocks" : [
+      {
+        "id" : 1,
+        "origin" : 0,
+        "origins" : [
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            3,
+            3
+          ],
+          [
+            3,
+            4,
+            4
+          ]
+        ],
+        "styles" : [
+          [
+            0,
+            1,
+            1
+          ]
+        ],
+        "text" : "Hi 🙂"
+      },
+      {
+        "id" : 2,
+        "origin" : 5,
+        "origins" : [
+          [
+            0,
+            6,
+            6
+          ]
+        ],
+        "styles" : [
+
+        ],
+        "text" : "pasted"
+      }
+    ],
+    "next_block_id" : 3,
+    "version" : 1
+  },
+  "exported_unix_ms" : 1800000003000,
+  "media_included" : true,
+  "records" : [
+    {
+      "action" : "insert",
+      "handled_uptime_ns" : 5000000000,
+      "id" : 1,
+      "kind" : "Touch",
+      "media" : {
+        "audio" : {
+          "offset_ms" : 1000,
+          "segment" : 1
+        },
+        "motion" : {
+          "offset_ms" : 1000,
+          "segment" : 1
+        },
+        "video" : {
+          "offset_ms" : 1000,
+          "segment" : 1
+        }
+      },
+      "reasons" : [
+        "On-screen keyboard: iOS reports the text, not the touch"
+      ],
+      "text" : "H",
+      "unix_ms" : 1800000000000,
+      "verdict" : "Unverified"
+    },
+    {
+      "action" : "insert",
+      "chain" : {
+        "app_down" : {
+          "characters" : "i",
+          "characters_ignoring_modifiers" : "i",
+          "is_repeat" : false,
+          "keycode" : 34,
+          "modifier_flags" : 0,
+          "phase" : "Down",
+          "seq" : 1,
+          "uptime_ns" : 5200000000,
+          "window_number" : 0
+        },
+        "app_up" : {
+          "characters" : "i",
+          "characters_ignoring_modifiers" : "i",
+          "is_repeat" : false,
+          "keycode" : 34,
+          "modifier_flags" : 0,
+          "phase" : "Up",
+          "seq" : 1,
+          "uptime_ns" : 5270000000,
+          "window_number" : 0
+        }
+      },
+      "handled_uptime_ns" : 5201000000,
+      "id" : 2,
+      "kind" : "Key",
+      "media" : {
+
+      },
+      "reasons" : [
+        "iOS does not let an app observe the keyboard below UIKit, so a physical key press cannot be confirmed"
+      ],
+      "text" : "i",
+      "unix_ms" : 1800000000200,
+      "verdict" : "Unverified"
+    },
+    {
+      "action" : "insert",
+      "handled_uptime_ns" : 5000000000,
+      "id" : 3,
+      "kind" : "Touch",
+      "media" : {
+
+      },
+      "reasons" : [
+        "On-screen keyboard: iOS reports the text, not the touch"
+      ],
+      "text" : " ",
+      "unix_ms" : 1800000000000,
+      "verdict" : "Unverified"
+    },
+    {
+      "action" : "insert",
+      "handled_uptime_ns" : 5000000000,
+      "id" : 4,
+      "kind" : "Touch",
+      "media" : {
+
+      },
+      "reasons" : [
+        "On-screen keyboard: iOS reports the text, not the touch"
+      ],
+      "text" : "🙂",
+      "unix_ms" : 1800000000000,
+      "verdict" : "Unverified"
+    },
+    {
+      "action" : "newline",
+      "handled_uptime_ns" : 5000000000,
+      "id" : 5,
+      "kind" : "Touch",
+      "media" : {
+
+      },
+      "reasons" : [
+        "On-screen keyboard: iOS reports the text, not the touch"
+      ],
+      "text" : "\n",
+      "unix_ms" : 1800000000000,
+      "verdict" : "Unverified"
+    },
+    {
+      "action" : "paste",
+      "handled_uptime_ns" : 7000000000,
+      "id" : 6,
+      "kind" : "Paste",
+      "media" : {
+
+      },
+      "reasons" : [
+
+      ],
+      "text" : "pasted",
+      "unix_ms" : 1800000002000,
+      "verdict" : "Unverified"
+    }
+  ],
+  "segments" : [
+    {
+      "audio" : {
+        "channels" : 1,
+        "peaks" : [
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          0.36621094,
+          0.36621094,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05,
+          9.1552734e-05
+        ],
+        "sample_rate" : 8000
+      },
+      "duration_ms" : 1250,
+      "id" : 1,
+      "keystroke_offsets_ms" : [
+        1000
+      ],
+      "kind" : "Audio",
+      "path" : "audio/000001.wav",
+      "start_unix_ms" : 1796074218801,
+      "start_uptime_ns" : 4000000000
+    },
+    {
+      "duration_ms" : 1250,
+      "id" : 1,
+      "keystroke_offsets_ms" : [
+        1000
+      ],
+      "kind" : "Video",
+      "path" : "video/000001",
+      "start_unix_ms" : 1796074218801,
+      "start_uptime_ns" : 4000000000,
+      "video" : {
+        "frames" : [
+          {
+            "file" : "0000.jpg",
+            "offset_ms" : 0
+          },
+          {
+            "file" : "0001.jpg",
+            "offset_ms" : 100
+          },
+          {
+            "file" : "0002.jpg",
+            "offset_ms" : 200
+          },
+          {
+            "file" : "0003.jpg",
+            "offset_ms" : 300
+          },
+          {
+            "file" : "0004.jpg",
+            "offset_ms" : 400
+          },
+          {
+            "file" : "0005.jpg",
+            "offset_ms" : 500
+          },
+          {
+            "file" : "0006.jpg",
+            "offset_ms" : 600
+          },
+          {
+            "file" : "0007.jpg",
+            "offset_ms" : 700
+          },
+          {
+            "file" : "0008.jpg",
+            "offset_ms" : 800
+          },
+          {
+            "file" : "0009.jpg",
+            "offset_ms" : 900
+          },
+          {
+            "file" : "0010.jpg",
+            "offset_ms" : 1000
+          },
+          {
+            "file" : "0011.jpg",
+            "offset_ms" : 1100
+          },
+          {
+            "file" : "0012.jpg",
+            "offset_ms" : 1200
+          }
+        ],
+        "height" : 640,
+        "width" : 480
+      }
+    },
+    {
+      "duration_ms" : 1250,
+      "id" : 1,
+      "keystroke_offsets_ms" : [
+        1000
+      ],
+      "kind" : "Motion",
+      "motion" : {
+        "sample_rate" : 100,
+        "samples" : 125
+      },
+      "path" : "motion/000001.json",
+      "start_unix_ms" : 1796074218801,
+      "start_uptime_ns" : 4000000000
+    }
+  ],
+  "source" : {
+    "device" : "iPhone17,1",
+    "os_version" : "27.0",
+    "platform" : "ios"
+  },
+  "title" : "iOS fixture",
+  "media" : [
+    {"path": "audio/000001.wav", "data": "UklGRkROAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSBOAAD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINHgLiDR4C4g0eAuINH9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v////3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7////9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+/////f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///wAAAQACAAMA/f/+////AAABAAIAAwD9//7///8AAAEAAgADAP3//v///w=="},
+    {"path": "video/000001/0000.jpg", "data": "/9j/KP/Z"},
+    {"path": "video/000001/0001.jpg", "data": "/9j/Kf/Z"},
+    {"path": "video/000001/0002.jpg", "data": "/9j/Kv/Z"},
+    {"path": "video/000001/0003.jpg", "data": "/9j/K//Z"},
+    {"path": "video/000001/0004.jpg", "data": "/9j/LP/Z"},
+    {"path": "video/000001/0005.jpg", "data": "/9j/Lf/Z"},
+    {"path": "video/000001/0006.jpg", "data": "/9j/Lv/Z"},
+    {"path": "video/000001/0007.jpg", "data": "/9j/L//Z"},
+    {"path": "video/000001/0008.jpg", "data": "/9j/MP/Z"},
+    {"path": "video/000001/0009.jpg", "data": "/9j/Mf/Z"},
+    {"path": "video/000001/0010.jpg", "data": "/9j/Mv/Z"},
+    {"path": "video/000001/0011.jpg", "data": "/9j/M//Z"},
+    {"path": "video/000001/0012.jpg", "data": "/9j/NP/Z"},
+    {"path": "motion/000001.json", "data": "eyJhY2NlbCI6W1swLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMS4yNV0sWzAuMDEsLTAuMDIsLTAuOV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXSxbMC4wMSwtMC4wMiwtMV0sWzAuMDEsLTAuMDIsLTFdLFswLjAxLC0wLjAyLC0xXV0sImd5cm8iOltbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLjUsMC4yNSwwXSxbLTAuMiwtMC4xLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXSxbMCwwLDBdLFswLDAsMF0sWzAsMCwwXV0sIm9mZnNldHNfbXMiOlswLDEwLDIwLDMwLDQwLDUwLDYwLDcwLDgwLDkwLDEwMCwxMTAsMTIwLDEzMCwxNDAsMTUwLDE2MCwxNzAsMTgwLDE5MCwyMDAsMjEwLDIyMCwyMzAsMjQwLDI1MCwyNjAsMjcwLDI4MCwyOTAsMzAwLDMxMCwzMjAsMzMwLDM0MCwzNTAsMzYwLDM3MCwzODAsMzkwLDQwMCw0MTAsNDIwLDQzMCw0NDAsNDUwLDQ2MCw0NzAsNDgwLDQ5MCw1MDAsNTEwLDUyMCw1MzAsNTQwLDU1MCw1NjAsNTcwLDU4MCw1OTAsNjAwLDYxMCw2MjAsNjMwLDY0MCw2NTAsNjYwLDY3MCw2ODAsNjkwLDcwMCw3MTAsNzIwLDczMCw3NDAsNzUwLDc2MCw3NzAsNzgwLDc5MCw4MDAsODEwLDgyMCw4MzAsODQwLDg1MCw4NjAsODcwLDg4MCw4OTAsOTAwLDkxMCw5MjAsOTMwLDk0MCw5NTAsOTYwLDk3MCw5ODAsOTkwLDEwMDAsMTAxMCwxMDIwLDEwMzAsMTA0MCwxMDUwLDEwNjAsMTA3MCwxMDgwLDEwOTAsMTEwMCwxMTEwLDExMjAsMTEzMCwxMTQwLDExNTAsMTE2MCwxMTcwLDExODAsMTE5MCwxMjAwLDEyMTAsMTIyMCwxMjMwLDEyNDBdLCJzYW1wbGVfcmF0ZSI6MTAwLCJ2ZXJzaW9uIjoxfQ=="}
+  ]
+}
+}

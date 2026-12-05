@@ -3,6 +3,7 @@
 //! and the audio/video captured around it.
 
 use super::*;
+use crate::motion::{self, Trace};
 use crate::provenance::{InputKind, Record, Trust};
 use crate::theme::Theme;
 use gpui::{
@@ -32,6 +33,9 @@ const L2_TITLE: &str = if cfg!(target_os = "macos") {
     "Application (key event from the compositor)"
 };
 
+/// The application layer of a record made by the iOS app.
+const L2_TITLE_IOS: &str = "Application (UIKit key press)";
+
 /// One character under inspection.
 #[derive(Clone, Copy)]
 struct Inspected {
@@ -45,6 +49,13 @@ struct Inspected {
 pub(super) struct FrameCache {
     path: PathBuf,
     image: Arc<RenderImage>,
+}
+
+/// The most recently read motion segment, reduced for drawing. `None` when
+/// its file could not be read.
+pub(super) struct MotionCache {
+    path: PathBuf,
+    trace: Option<Arc<Trace>>,
 }
 
 impl Editor {
@@ -408,6 +419,16 @@ impl Editor {
                     .child(mono_block(preview(&record.text, 240), theme))
                     .into_any_element(),
             ),
+            InputKind::Touch => out.push(
+                section("On-screen keyboard", theme)
+                    .child(div().text_color(theme.muted).child(
+                        "One character from the phone's on-screen keyboard. iOS hands an app the \
+                         text, not the touch that typed it, so there is no key event to check. \
+                         What speaks for the tap is how the phone moved, and what the microphone \
+                         and camera caught, at that moment.",
+                    ))
+                    .into_any_element(),
+            ),
             InputKind::Key => {}
         }
 
@@ -441,6 +462,17 @@ impl Editor {
                 format!("{:.2} ms", latency as f64 / 1e6),
                 theme,
             ));
+        } else if record.kind == InputKind::Touch
+            && let Some(previous) = self.ledger.previous_touch(record.id)
+        {
+            let gap = record.handled_uptime_ns as i64 - previous.handled_uptime_ns as i64;
+            if (0..10_000_000_000).contains(&gap) {
+                timing = timing.child(row(
+                    "Since previous tap",
+                    format!("{:.1} ms", gap as f64 / 1e6),
+                    theme,
+                ));
+            }
         }
         out.push(timing.into_any_element());
 
@@ -463,6 +495,10 @@ impl Editor {
             self.render_video(record, theme, window, cx)
                 .into_any_element(),
         );
+        // Only a phone records motion: say nothing about it otherwise.
+        if record.media.motion.is_some() || self.recorded_on_ios() {
+            out.push(self.render_motion(record, theme).into_any_element());
+        }
 
         // --- raw ---
         let json = serde_json::to_string_pretty(record).unwrap_or_default();
@@ -499,6 +535,7 @@ impl Editor {
     ) -> Div {
         let origin = chain.origin_ns();
         let rel = |ns: u64| format!("{:+.3} ms", (ns as i64 - origin as i64) as f64 / 1e6);
+        let ios = self.recorded_on_ios();
         let status = &self.capture_status;
         let not_seen = |state: &LayerState| match Self::layer_note(state) {
             // The layer is running now; it either was not when this key was
@@ -645,12 +682,14 @@ impl Editor {
                 }
             }
             // Only AppKit events have one to miss.
-            None if cfg!(target_os = "macos") => app_lines.push("no backing CGEvent".to_string()),
+            None if cfg!(target_os = "macos") && !ios => {
+                app_lines.push("no backing CGEvent".to_string())
+            }
             None => {}
         }
         let app_layer = layer(
             "L2",
-            L2_TITLE,
+            if ios { L2_TITLE_IOS } else { L2_TITLE },
             Some(rel(app.match_ns())),
             app_lines,
             app_color,
@@ -706,11 +745,24 @@ impl Editor {
             release.push(format!("application {}", rel(up.match_ns())));
         }
 
+        // iOS shows an app nothing below its own key event, and the iOS app
+        // is not built on GPUI: those layers were never there to report.
+        let below = if ios {
+            vec![layer(
+                "L0",
+                "Keyboard device",
+                None,
+                vec!["iOS does not let an app observe the keyboard below UIKit".to_string()],
+                theme.faint,
+                theme,
+            )]
+        } else {
+            vec![hid, tap]
+        };
         section(title, theme)
-            .child(hid)
-            .child(tap)
+            .children(below)
             .child(app_layer)
-            .child(gpui)
+            .children((!ios).then_some(gpui))
             .child(editor)
             .child(if release.is_empty() {
                 layer(
@@ -767,17 +819,26 @@ impl Editor {
         let from = clip
             .offset_ms
             .saturating_sub(config.pre_roll.as_millis() as u32);
-        let to = (clip.offset_ms + config.debounce.as_millis() as u32).min(duration_ms);
+        // The offset comes from the file: adding to it must not overflow.
+        let to = clip
+            .offset_ms
+            .saturating_add(config.debounce.as_millis() as u32)
+            .min(duration_ms);
         (from, to.max(from))
     }
 
     fn render_audio(&mut self, record: &Record, theme: &Theme, cx: &mut Context<Self>) -> Div {
         let base = section("Audio", theme);
         let Some(clip) = record.media.audio else {
-            return base.child(div().text_color(theme.muted).child(match record.chain {
-                Some(_) => "The microphone was off for this key press.",
-                None => "Audio is recorded around key presses only.",
-            }));
+            return base.child(
+                div()
+                    .text_color(theme.muted)
+                    .child(if is_key_press(record) {
+                        "The microphone was off for this key press."
+                    } else {
+                        "Audio is recorded around key presses only."
+                    }),
+            );
         };
         let Some(segment) = self
             .segments
@@ -964,10 +1025,15 @@ impl Editor {
     ) -> Div {
         let base = section("Video", theme);
         let Some(clip) = record.media.video else {
-            return base.child(div().text_color(theme.muted).child(match record.chain {
-                Some(_) => "The camera was off for this key press.",
-                None => "Video is recorded around key presses only.",
-            }));
+            return base.child(
+                div()
+                    .text_color(theme.muted)
+                    .child(if is_key_press(record) {
+                        "The camera was off for this key press."
+                    } else {
+                        "Video is recorded around key presses only."
+                    }),
+            );
         };
         let Some(segment) = self
             .segments
@@ -1115,9 +1181,207 @@ impl Editor {
                 )),
         )
     }
+
+    // ---- motion ------------------------------------------------------------
+
+    /// Whether this is a view of an export recorded by the iOS app.
+    fn recorded_on_ios(&self) -> bool {
+        self.viewing
+            .as_ref()
+            .and_then(|viewing| viewing.recorded_on.as_ref())
+            .is_some_and(crate::export::Source::is_ios)
+    }
+
+    fn motion_trace(&mut self, path: PathBuf) -> Option<Arc<Trace>> {
+        if let Some(cache) = &self.motion_cache
+            && cache.path == path
+        {
+            return cache.trace.clone();
+        }
+        let trace = motion::read(&path)
+            .ok()
+            .map(|samples| Arc::new(Trace::new(&samples)))
+            .filter(|trace| !trace.is_empty());
+        self.motion_cache = Some(MotionCache {
+            path,
+            trace: trace.clone(),
+        });
+        trace
+    }
+
+    /// How the phone moved around the key press: one row for the
+    /// accelerometer, one for the gyroscope.
+    fn render_motion(&mut self, record: &Record, theme: &Theme) -> Div {
+        let base = section("Motion", theme);
+        let Some(clip) = record.media.motion else {
+            return base.child(
+                div()
+                    .text_color(theme.muted)
+                    .child(if is_key_press(record) {
+                        "Motion recording was off for this key press."
+                    } else {
+                        "Motion is recorded around key presses only."
+                    }),
+            );
+        };
+        let Some(segment) = self
+            .segments
+            .get(&(MediaKind::Motion, clip.segment))
+            .cloned()
+        else {
+            return base.child(
+                div()
+                    .text_color(theme.muted)
+                    .child(self.missing_segment(record, clip)),
+            );
+        };
+        let Some(trace) = self.motion_trace(self.media_root.join(&segment.path)) else {
+            return base.child(
+                div()
+                    .text_color(theme.warn)
+                    .child("The motion samples could not be read."),
+            );
+        };
+
+        let key_ms = clip.offset_ms as f32;
+        let (near_movement, near_rotation) = trace.peak_near(key_ms);
+        let (peak_movement, peak_rotation) = trace.peak_overall();
+        let (from, to) = Self::clip_window(clip, segment.duration_ms);
+        let duration = segment.duration_ms.max(1) as f32;
+        let marks = segment.keystroke_offsets_ms.clone();
+        let (faint, accent, window_bg, movement_bar, rotation_bar) = (
+            theme.faint,
+            theme.accent,
+            theme.accent.opacity(0.12),
+            theme.ok,
+            theme.paste,
+        );
+        let plotted = trace.clone();
+        let plot = canvas(
+            |_, _, _| (),
+            move |bounds, _, window, _| {
+                let x_at =
+                    |ms: f32| bounds.left() + bounds.size.width * (ms / duration).clamp(0., 1.);
+                window.paint_quad(fill(
+                    Bounds::new(
+                        point(x_at(from as f32), bounds.top()),
+                        size(x_at(to as f32) - x_at(from as f32), bounds.size.height),
+                    ),
+                    window_bg,
+                ));
+                // Two rows, each scaled to its own largest value. The floors
+                // keep sensor noise from filling a row when nothing moved.
+                let row_height = (bounds.size.height - px(4.)) / 2.;
+                let columns = ((bounds.size.width / px(2.)) as usize).max(1);
+                let rows = [
+                    (&plotted.movement, peak_movement.max(0.02), movement_bar),
+                    (&plotted.rotation, peak_rotation.max(0.05), rotation_bar),
+                ];
+                for (row, (values, scale, color)) in rows.into_iter().enumerate() {
+                    let bottom =
+                        bounds.top() + row_height * (row as f32 + 1.) + px(4.) * row as f32;
+                    let mut heights = vec![0f32; columns];
+                    for (i, t) in plotted.offsets_ms.iter().enumerate() {
+                        let column = ((t / duration).clamp(0., 1.) * (columns - 1) as f32) as usize;
+                        heights[column] = heights[column].max(values[i] / scale);
+                    }
+                    for (column, height) in heights.into_iter().enumerate() {
+                        let bar = (row_height - px(2.)) * height.clamp(0., 1.) + px(0.5);
+                        let x = bounds.left() + px(2.) * column as f32;
+                        window.paint_quad(fill(
+                            Bounds::new(point(x, bottom - bar), size(px(1.), bar)),
+                            color,
+                        ));
+                    }
+                }
+                for mark in &marks {
+                    let this_key = *mark == clip.offset_ms;
+                    window.paint_quad(fill(
+                        Bounds::new(
+                            point(x_at(*mark as f32), bounds.top()),
+                            size(px(if this_key { 2. } else { 1. }), bounds.size.height),
+                        ),
+                        if this_key { accent } else { faint },
+                    ));
+                }
+            },
+        )
+        .w_full()
+        .h(px(84.));
+
+        let legend = |color: gpui::Hsla, text: String| {
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(5.))
+                .child(dot(color))
+                .child(div().text_color(theme.muted).child(text))
+        };
+
+        base.child(div().text_color(theme.muted).child(format!(
+            "Segment #{} · {:.2} s · {} samples · this key press at {:.3} s",
+            segment.id,
+            segment.duration_ms as f32 / 1000.,
+            trace.len(),
+            clip.offset_ms as f32 / 1000.,
+        )))
+        .child(
+            div()
+                .debug_selector(|| "motion-plot".into())
+                .rounded(px(6.))
+                .bg(theme.raised)
+                .border_1()
+                .border_color(theme.border)
+                .overflow_hidden()
+                .child(plot),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(3.))
+                .child(legend(
+                    movement_bar,
+                    format!(
+                        "Movement (accelerometer, gravity removed) · peak {peak_movement:.3} g"
+                    ),
+                ))
+                .child(legend(
+                    rotation_bar,
+                    format!("Rotation (gyroscope) · peak {peak_rotation:.3} rad/s"),
+                )),
+        )
+        .child(row(
+            "At the key press",
+            format!(
+                "{near_movement:.3} g · {near_rotation:.3} rad/s ({} ms before to {} ms after)",
+                motion::BEFORE_KEY_MS as u32,
+                motion::AFTER_KEY_MS as u32
+            ),
+            theme,
+        ))
+        .child(
+            div()
+                .font_family(MONO)
+                .text_size(px(10.))
+                .text_color(theme.faint)
+                .child(format!(
+                    "{} · {} Hz",
+                    segment.path.display(),
+                    segment.motion.as_ref().map_or(0, |m| m.sample_rate),
+                )),
+        )
+    }
 }
 
 // ---- small building blocks -------------------------------------------------
+
+/// Whether the record is one press of a key: a keyboard's, or the on-screen
+/// keyboard's. Media is recorded around these and nothing else.
+fn is_key_press(record: &Record) -> bool {
+    record.chain.is_some() || record.kind == InputKind::Touch
+}
 
 fn dot(color: gpui::Hsla) -> Div {
     div().size(px(8.)).flex_none().rounded_full().bg(color)
@@ -1275,4 +1539,23 @@ pub(super) fn format_local_time(unix_ms: u64) -> String {
         tm.tm_sec,
         unix_ms % 1000
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The offset comes out of an export that anyone may have signed.
+    #[test]
+    fn the_clip_window_of_an_offset_at_the_end_of_its_range_does_not_overflow() {
+        let clip = |offset_ms| ClipRef {
+            segment: 1,
+            offset_ms,
+        };
+        assert_eq!(Editor::clip_window(clip(1440), 5000), (440, 1690));
+        assert_eq!(Editor::clip_window(clip(300), 400), (0, 400));
+        let (from, to) = Editor::clip_window(clip(u32::MAX), 10);
+        assert!(from <= to);
+        assert_eq!(Editor::clip_window(clip(0), 0), (0, 0));
+    }
 }

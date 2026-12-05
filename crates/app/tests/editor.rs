@@ -1055,6 +1055,49 @@ fn an_export_opens_read_only_with_its_text_and_provenance(cx: &mut TestAppContex
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// An export made by the iOS app (`fixtures/ios.hte.json`, written by the
+/// iOS core's tests) opens in the viewer, and the inspector shows what a
+/// phone records and a desktop does not: the on-screen keyboard and motion.
+#[gpui::test]
+fn an_export_from_the_ios_app_shows_its_taps_and_its_motion(acx: &mut TestAppContext) {
+    let file =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/ios.hte.json");
+    let verified = human_text_editor::export::read(&file).unwrap();
+    let (view, cx) = open_with(acx, Session::view(file, verified).unwrap());
+    assert_eq!(blocks(&view, cx), ["Hi 🙂", "pasted"]);
+    assert!(view.read_with(cx, |editor, _| editor.is_read_only()));
+    assert_eq!(trust(&view, cx, p(0, 0)), Trust::Touch);
+    assert_eq!(trust(&view, cx, p(0, 1)), Trust::Unverified);
+    assert_eq!(trust(&view, cx, p(1, 0)), Trust::Pasted);
+    let recorded_on = view.read_with(cx, |editor, _| {
+        editor
+            .viewing()
+            .unwrap()
+            .recorded_on
+            .as_ref()
+            .unwrap()
+            .label()
+    });
+    assert_eq!(recorded_on, "iPhone17,1 · iOS 27.0");
+
+    // The H was tapped on the glass: no key event, but the phone felt it.
+    cx.simulate_keystrokes("cmd-shift-i");
+    let at = glyph_point(&view, cx, p(0, 0), 2.0);
+    click_at(cx, at);
+    assert!(cx.debug_bounds("motion-plot").is_some(), "no motion plot");
+    // Its audio and its video are there to play, as a desktop recording's are.
+    assert!(cx.debug_bounds("audio-play-key").is_some());
+    assert!(cx.debug_bounds("video-play-key").is_some());
+
+    // The i came from a keyboard attached to the phone, and the last line
+    // was pasted: the inspector draws those records too.
+    for pos in [p(0, 1), p(1, 0)] {
+        let at = glyph_point(&view, cx, pos, 2.0);
+        click_at(cx, at);
+        assert!(cx.debug_bounds("inspector").is_some());
+    }
+}
+
 #[gpui::test]
 fn a_block_cannot_be_dragged_in_a_read_only_view(cx: &mut TestAppContext) {
     let dir = export_dir("drag");
@@ -1239,4 +1282,16 @@ fn the_caret_keeps_to_its_row_where_a_paragraph_wraps(cx: &mut TestAppContext) {
         top(&view, cx, p(2, 3)),
         point(first.x, first.y + line_height)
     );
+}
+
+/// Exports come from anyone who has a signing key, so the ids in them can be
+/// anything. One as large as ids go must not take the viewer down.
+#[gpui::test]
+fn an_export_whose_document_names_the_largest_record_id_opens(acx: &mut TestAppContext) {
+    let file =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/ios.hte.json");
+    let mut verified = human_text_editor::export::read(&file).unwrap();
+    verified.payload.doc.blocks[0].origin = u64::MAX;
+    let (view, cx) = open_with(acx, Session::view(file, verified).unwrap());
+    assert_eq!(blocks(&view, cx), ["Hi 🙂", "pasted"]);
 }

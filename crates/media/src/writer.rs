@@ -93,6 +93,7 @@ fn write_audio(root: &Path, closed: &Closed<AudioChunk>) -> io::Result<Option<Se
             peaks: peaks(&samples, sample_rate),
         }),
         video: None,
+        motion: None,
     }))
 }
 
@@ -129,6 +130,7 @@ fn write_video(root: &Path, closed: &Closed<VideoFrame>) -> io::Result<Option<Se
             height: first.height,
             frames,
         }),
+        motion: None,
     }))
 }
 

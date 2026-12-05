@@ -21,6 +21,11 @@ pub enum InputKind {
     /// Text that arrived with no key press behind it: dictation, the emoji
     /// picker, text replacement, a system service, another program.
     NoKeyEvent,
+    /// One character from a phone's on-screen keyboard (recorded by the iOS
+    /// app). The system reports the text and not the touch that typed it, so
+    /// there is no key event to judge: what speaks for the tap is the motion,
+    /// audio and video recorded around it.
+    Touch,
 }
 
 /// What the UI toolkit reported for the key press (layer 3).
@@ -68,6 +73,8 @@ pub enum Trust {
     Pasted,
     /// Inserted with no key press.
     NoKeyEvent,
+    /// Typed on a phone's on-screen keyboard.
+    Touch,
     /// No record at all (text that predates the ledger).
     Unknown,
 }
@@ -81,6 +88,7 @@ impl Trust {
             Trust::Synthetic => "Synthetic key event",
             Trust::Pasted => "Pasted",
             Trust::NoKeyEvent => "Inserted without a key press",
+            Trust::Touch => "On-screen keyboard",
             Trust::Unknown => "No record",
         }
     }
@@ -93,13 +101,15 @@ impl Trust {
             Trust::Synthetic => "synthetic",
             Trust::Pasted => "pasted",
             Trust::NoKeyEvent => "no key press",
+            Trust::Touch => "on-screen",
             Trust::Unknown => "no record",
         }
     }
 
-    pub const ALL: [Trust; 7] = [
+    pub const ALL: [Trust; 8] = [
         Trust::Hardware,
         Trust::Unverified,
+        Trust::Touch,
         Trust::Pending,
         Trust::Synthetic,
         Trust::Pasted,
@@ -113,6 +123,7 @@ impl Record {
         match self.kind {
             InputKind::Paste => Trust::Pasted,
             InputKind::NoKeyEvent => Trust::NoKeyEvent,
+            InputKind::Touch => Trust::Touch,
             InputKind::Key => match self.verdict {
                 Verdict::Hardware => Trust::Hardware,
                 Verdict::Unverified => Trust::Unverified,
@@ -156,7 +167,7 @@ impl Ledger {
         let max_loaded = loaded.iter().map(|r| r.id).max().unwrap_or(0);
         Self {
             records: loaded.into_iter().map(|r| (r.id, r)).collect(),
-            next_id: (max_loaded + 1).max(min_next_id).max(1),
+            next_id: max_loaded.saturating_add(1).max(min_next_id).max(1),
             ..Self::default()
         }
     }
@@ -345,6 +356,16 @@ impl Ledger {
             .collect()
     }
 
+    /// The on-screen keyboard input immediately before `id`, for the time
+    /// between taps.
+    pub fn previous_touch(&self, id: RecordId) -> Option<&Record> {
+        (1..id)
+            .rev()
+            .take(64)
+            .filter_map(|i| self.get(i))
+            .find(|r| r.kind == InputKind::Touch)
+    }
+
     /// The key press immediately before `id`, for inter-key timing.
     pub fn previous_key(&self, id: RecordId) -> Option<&Record> {
         (1..id)
@@ -382,6 +403,20 @@ mod tests {
                 ..CgKeyFields::default()
             }),
         }
+    }
+
+    /// Records come out of exports that anyone may have signed.
+    #[test]
+    fn a_record_id_as_large_as_ids_go_does_not_overflow() {
+        let mut ledger = Ledger::new(Vec::new(), 0);
+        let id = ledger.push_keyless(InputKind::Paste, "paste", 0);
+        let mut record = ledger.get(id).unwrap().clone();
+        record.id = u64::MAX;
+        let ledger = Ledger::new(vec![record], u64::MAX);
+        assert_eq!(ledger.trust(u64::MAX), Trust::Pasted);
+        assert_eq!(ledger.len(), 1);
+        assert!(ledger.previous_key(u64::MAX).is_none());
+        assert!(ledger.previous_touch(u64::MAX).is_none());
     }
 
     #[test]
@@ -560,5 +595,22 @@ mod tests {
         );
         assert_eq!(ledger.previous_key(c).unwrap().id, a);
         assert!(ledger.previous_key(a).is_none());
+    }
+
+    #[test]
+    fn previous_touch_skips_other_input_and_looks_back_only_so_far() {
+        let mut ledger = Ledger::new(Vec::new(), 0);
+        let a = ledger.push_keyless(InputKind::Touch, "insert", 0);
+        ledger.push_keyless(InputKind::Paste, "insert", 0);
+        ledger.push_keyless(InputKind::NoKeyEvent, "insert", 0);
+        let b = ledger.push_keyless(InputKind::Touch, "insert", 0);
+        assert_eq!(ledger.previous_touch(b).unwrap().id, a);
+        assert!(ledger.previous_touch(a).is_none());
+        // A tap further back than 64 records is not the previous one.
+        for _ in 0..64 {
+            ledger.push_keyless(InputKind::Paste, "insert", 0);
+        }
+        let c = ledger.push_keyless(InputKind::Touch, "insert", 0);
+        assert!(ledger.previous_touch(c).is_none());
     }
 }

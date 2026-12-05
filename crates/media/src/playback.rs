@@ -247,6 +247,7 @@ mod tests {
             path: "video/000001".into(),
             audio: None,
             video: None,
+            motion: None,
         };
         assert!(play_audio(Path::new("/nonexistent"), &segment, 0, 10).is_err());
         segment.kind = MediaKind::Audio;
